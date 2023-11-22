@@ -1,0 +1,69 @@
+# OUTLINE
+
+    - RogueLike
+    - Items / Armor Pickups
+    - Procedural Dungeons
+    - Powerups etc.
+    - Classes ( Specify Basic Stats and attack types )
+
+# CAMERA
+
+    - Top Down
+    - Centered on room not character
+
+
+# DUNGEONS
+
+    - Large Floors
+    - Minimap
+    - Difficulty Scales with distance to Next Floor
+    - Procedural Colorschemes and themes
+    - Shops and money system
+    - Obstacles and Structures
+    - Key / Item room combo
+    - Pitfalls
+
+# ITEMS ( ARMOR/WEAPONS )
+
+    - Stat boosters
+    - Dropped from enemies
+    - Found in hidden chests
+    - Upgradeable 
+    - Rarity system ( Legendaries having special abilities )
+
+# ITEMS ( MISC PICKUPS )
+
+    - Health potions
+    - money
+
+
+# RELICS ( UPGRADES )
+
+    - Weapon / Projectile Tweaks
+
+# VISUALS 
+
+    - Pixel Art
+    - Particle system
+    - Effects
+    - Animation System
+
+# PLAYER
+
+    - Health Bar & Shield
+    - Multiple Class system
+    - Multiple Weapon Types per Class
+    - Proficiency Bonuses
+    - Skill Tree ( Abilities & Passives )
+
+# ENEMIES 
+
+    - Overhead health bars
+    - Minibosses ( TOUGH + EXTRA ITEMS)
+    - Boss Floors ( EXTRA TOUGH + RELICS )
+
+
+# TECHNOLOGY
+
+    - OpenGL ( https://learnopengl.com/ )
+    - Rust

@@ -1,0 +1,12 @@
+/home/finn/coding/rust/2D/toki-game/target/debug/deps/version_compare-003b1e4058d122cf.rmeta: /home/finn/.cargo/registry/src/github.com-1ecc6299db9ec823/version-compare-0.1.1/src/lib.rs /home/finn/.cargo/registry/src/github.com-1ecc6299db9ec823/version-compare-0.1.1/src/cmp.rs /home/finn/.cargo/registry/src/github.com-1ecc6299db9ec823/version-compare-0.1.1/src/compare.rs /home/finn/.cargo/registry/src/github.com-1ecc6299db9ec823/version-compare-0.1.1/src/manifest.rs /home/finn/.cargo/registry/src/github.com-1ecc6299db9ec823/version-compare-0.1.1/src/part.rs /home/finn/.cargo/registry/src/github.com-1ecc6299db9ec823/version-compare-0.1.1/src/version.rs
+
+/home/finn/coding/rust/2D/toki-game/target/debug/deps/libversion_compare-003b1e4058d122cf.rlib: /home/finn/.cargo/registry/src/github.com-1ecc6299db9ec823/version-compare-0.1.1/src/lib.rs /home/finn/.cargo/registry/src/github.com-1ecc6299db9ec823/version-compare-0.1.1/src/cmp.rs /home/finn/.cargo/registry/src/github.com-1ecc6299db9ec823/version-compare-0.1.1/src/compare.rs /home/finn/.cargo/registry/src/github.com-1ecc6299db9ec823/version-compare-0.1.1/src/manifest.rs /home/finn/.cargo/registry/src/github.com-1ecc6299db9ec823/version-compare-0.1.1/src/part.rs /home/finn/.cargo/registry/src/github.com-1ecc6299db9ec823/version-compare-0.1.1/src/version.rs
+
+/home/finn/coding/rust/2D/toki-game/target/debug/deps/version_compare-003b1e4058d122cf.d: /home/finn/.cargo/registry/src/github.com-1ecc6299db9ec823/version-compare-0.1.1/src/lib.rs /home/finn/.cargo/registry/src/github.com-1ecc6299db9ec823/version-compare-0.1.1/src/cmp.rs /home/finn/.cargo/registry/src/github.com-1ecc6299db9ec823/version-compare-0.1.1/src/compare.rs /home/finn/.cargo/registry/src/github.com-1ecc6299db9ec823/version-compare-0.1.1/src/manifest.rs /home/finn/.cargo/registry/src/github.com-1ecc6299db9ec823/version-compare-0.1.1/src/part.rs /home/finn/.cargo/registry/src/github.com-1ecc6299db9ec823/version-compare-0.1.1/src/version.rs
+
+/home/finn/.cargo/registry/src/github.com-1ecc6299db9ec823/version-compare-0.1.1/src/lib.rs:
+/home/finn/.cargo/registry/src/github.com-1ecc6299db9ec823/version-compare-0.1.1/src/cmp.rs:
+/home/finn/.cargo/registry/src/github.com-1ecc6299db9ec823/version-compare-0.1.1/src/compare.rs:
+/home/finn/.cargo/registry/src/github.com-1ecc6299db9ec823/version-compare-0.1.1/src/manifest.rs:
+/home/finn/.cargo/registry/src/github.com-1ecc6299db9ec823/version-compare-0.1.1/src/part.rs:
+/home/finn/.cargo/registry/src/github.com-1ecc6299db9ec823/version-compare-0.1.1/src/version.rs:

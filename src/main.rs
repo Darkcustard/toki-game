@@ -6,6 +6,7 @@ use colored::Colorize;
 
 // Locals
 mod render;
+mod texture;
 //mod perlin_2d;
 
 
@@ -36,9 +37,9 @@ fn main() {
 
         vao = render::init_vao_array();
         vbo = render::init_vbo_array();
-        let mut vertex_shader_source = render::load_shader("vertex".to_owned());
-        let mut fragment_shader_source = render::load_shader("fragment".to_owned());
-        let mut geometry_shader_source = render::load_shader("geometry".to_owned());
+        let vertex_shader_source = render::load_shader("vertex".to_owned());
+        let fragment_shader_source = render::load_shader("fragment".to_owned());
+        let geometry_shader_source = render::load_shader("geometry".to_owned());
 
         shader_program = render::create_shader_program(vertex_shader_source, fragment_shader_source, geometry_shader_source);
 

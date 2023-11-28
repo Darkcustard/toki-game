@@ -3,7 +3,6 @@ pub use sdl2::{self, video::Window, Sdl, VideoSubsystem};
 use colored::Colorize;
 
 
-
 pub fn create_window( sdl_context: Sdl, video_subsys : &VideoSubsystem, title: &str, resolution : [u32;2]) -> Window {
 
     let window = video_subsys.window(title, resolution[0], resolution[1])
@@ -24,16 +23,53 @@ pub fn load_shader( shader_name : String ) -> String {
 }
 
 
-pub unsafe fn init_vao_array( ) -> [u32;4]{
+pub unsafe fn init_tex_vertattribs( ) {
 
-    let mut vao: [u32;4] = [0,0,0,0];
-    gl::GenVertexArrays(4,vao.as_mut_ptr());
+    // X Y Z
+    // TEXTURE X & Y
+    // R G B A
+
+    gl::VertexAttribPointer(
+        0, 
+        3,
+        gl::FLOAT,
+        gl::FALSE,
+        (9*std::mem::size_of::<f32>()) as i32,
+        0 as *const _,
+
+    );
+
+    gl::EnableVertexAttribArray(0);
 
 
-    // Texture 
-    gl::BindVertexArray(vao[0]);
+    gl::VertexAttribPointer(
+        1, 
+        2,
+        gl::FLOAT,
+        gl::FALSE,
+        (9*std::mem::size_of::<f32>()) as i32,
+        (3*std::mem::size_of::<f32>()) as *const _,
 
-    vao
+    );
+
+
+    gl::EnableVertexAttribArray(1);
+
+
+    gl::VertexAttribPointer(
+        2, 
+        4,
+        gl::FLOAT,
+        gl::FALSE,
+        (9*std::mem::size_of::<f32>()) as i32,
+        (5*std::mem::size_of::<f32>()) as *const _,
+
+    );
+
+   
+
+    gl::EnableVertexAttribArray(2);
+
 
 }
 
@@ -41,13 +77,13 @@ pub unsafe fn init_vbo_array() -> [u32;4]{
     
     let mut vbos: [u32;4] = [0,0,0,0];
     gl::GenBuffers(4, vbos.as_mut_ptr());
+    gl::BindBuffer(gl::ARRAY_BUFFER, vbos[0]);
+
     vbos
+    
     
 
 }
-
-
-
 
 
 pub unsafe fn create_shader_program( vertex_shader_source : String, fragment_shader_source : String, geometry_shader_source : String ) -> u32 {
@@ -65,7 +101,9 @@ pub unsafe fn create_shader_program( vertex_shader_source : String, fragment_sha
             &(vertex_shader_source.len().try_into().unwrap()),
           );
 
+
         gl::CompileShader(vertex_shader);
+
 
 
         let mut success = 0;
@@ -85,6 +123,7 @@ pub unsafe fn create_shader_program( vertex_shader_source : String, fragment_sha
 
         }
 
+
         // Create Fragment Shader
         let fragment_shader = gl::CreateShader(gl::FRAGMENT_SHADER);
         assert_ne!(fragment_shader, 0);
@@ -97,6 +136,7 @@ pub unsafe fn create_shader_program( vertex_shader_source : String, fragment_sha
         );
 
         gl::CompileShader(fragment_shader);
+
 
 
         let mut success = 0;
@@ -115,34 +155,35 @@ pub unsafe fn create_shader_program( vertex_shader_source : String, fragment_sha
         }
 
 
-        // Create Geometry Shader
-        let geometry_shader = gl::CreateShader(gl::GEOMETRY_SHADER);
-        assert_ne!(geometry_shader, 0);
 
-        gl::ShaderSource(
-            geometry_shader,
-            1,
-            &(geometry_shader_source.as_bytes().as_ptr().cast()),
-            &(geometry_shader_source.len().try_into().unwrap()),
-        );
+        // // Create Geometry Shader
+        // let geometry_shader = gl::CreateShader(gl::GEOMETRY_SHADER);
+        // assert_ne!(geometry_shader, 0);
 
-        gl::CompileShader(geometry_shader);
+        // gl::ShaderSource(
+        //     geometry_shader,
+        //     1,
+        //     &(geometry_shader_source.as_bytes().as_ptr().cast()),
+        //     &(geometry_shader_source.len().try_into().unwrap()),
+        // );
+
+        // gl::CompileShader(geometry_shader);
 
 
-        let mut success = 0;
-        gl::GetShaderiv(geometry_shader, gl::COMPILE_STATUS, &mut success);
-        if success == 0 {
-        let mut v: Vec<u8> = Vec::with_capacity(2048);
-        let mut log_len = 0_i32;
-        gl::GetShaderInfoLog(
-            geometry_shader,
-            1024,
-            &mut log_len,
-            v.as_mut_ptr().cast(),
-        );
-        v.set_len(log_len.try_into().unwrap());
-        panic!("Geometry Compile Error: {}", String::from_utf8_lossy(&v));
-        }
+        // let mut success = 0;
+        // gl::GetShaderiv(geometry_shader, gl::COMPILE_STATUS, &mut success);
+        // if success == 0 {
+        // let mut v: Vec<u8> = Vec::with_capacity(2048);
+        // let mut log_len = 0_i32;
+        // gl::GetShaderInfoLog(
+        //     geometry_shader,
+        //     1024,
+        //     &mut log_len,
+        //     v.as_mut_ptr().cast(),
+        // );
+        // v.set_len(log_len.try_into().unwrap());
+        // panic!("Geometry Compile Error: {}", String::from_utf8_lossy(&v));
+        // }
 
         let mut shader_program : u32 = 0;
 
@@ -150,9 +191,10 @@ pub unsafe fn create_shader_program( vertex_shader_source : String, fragment_sha
         shader_program = gl::CreateProgram();
         assert_ne!(shader_program,0);
         gl::AttachShader(shader_program, vertex_shader);
-        gl::AttachShader(shader_program, geometry_shader);
+        //gl::AttachShader(shader_program, geometry_shader);
         gl::AttachShader(shader_program, fragment_shader);
         gl::LinkProgram(shader_program);
+
 
         let mut success = 0;
         gl::GetProgramiv(shader_program, gl::LINK_STATUS, &mut success);
@@ -169,9 +211,12 @@ pub unsafe fn create_shader_program( vertex_shader_source : String, fragment_sha
           panic!("Program Link Error: {}", String::from_utf8_lossy(&v));
         }
 
+
         gl::DeleteShader(vertex_shader);
-        gl::DeleteShader(geometry_shader);
+        //gl::DeleteShader(geometry_shader);
         gl::DeleteShader(fragment_shader);
+
+
         shader_program
 
 

@@ -1,14 +1,9 @@
-use image::{io::Reader as ImageReader};
+use image::{io::Reader as ImageReader, DynamicImage};
 
 
 
-fn load_image_buffer() -> image::ImageBuffer<image::Rgba<u16>, Vec<u16>> {
+pub fn load_image_to_buffer( path : String ) -> DynamicImage {
 
-    let image: image::ImageBuffer<image::Rgba<u16>, Vec<u16>> = ImageReader::open("src/assets/floor_stone_1.png").unwrap().decode()
-        .unwrap()
-        .as_rgba16()
-        .unwrap()
-        .to_owned();
-
-    image
+    let img = ImageReader::open(path).unwrap().decode().unwrap();
+    img
 }

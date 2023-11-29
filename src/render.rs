@@ -1,6 +1,7 @@
 pub use gl;
 pub use sdl2::{self, video::Window, Sdl, VideoSubsystem};
 use colored::Colorize;
+use image::{io::Reader as ImageReader};
 
 
 pub fn create_window( sdl_context: Sdl, video_subsys : &VideoSubsystem, title: &str, resolution : [u32;2]) -> Window {
@@ -21,7 +22,6 @@ pub fn load_shader( shader_name : String ) -> String {
     let shaderfile = std::fs::read_to_string("src/shader/".to_owned()+&shader_name+".vert").expect("Failed to read vertex shader.");
     shaderfile
 }
-
 
 pub unsafe fn init_tex_vertattribs( ) {
 
@@ -84,7 +84,6 @@ pub unsafe fn init_vbo_array() -> [u32;4]{
     
 
 }
-
 
 pub unsafe fn create_shader_program( vertex_shader_source : String, fragment_shader_source : String, geometry_shader_source : String ) -> u32 {
 
@@ -222,4 +221,61 @@ pub unsafe fn create_shader_program( vertex_shader_source : String, fragment_sha
 
 }
 
+pub fn load_image_to_buffer( path : String ) -> (Vec<f32>, u32, u32) {
 
+
+    let mut img = ImageReader::open(&path).unwrap().decode().unwrap();
+
+    let img = img.flipv();
+    let img = img.to_rgba32f();
+
+    let width = img.width();
+    let height = img.height();
+    let pixels = img.to_vec();
+
+    (pixels, width, height)
+
+}
+
+pub unsafe fn load_textures( texture_paths : Vec<String> ) -> Vec<u32> {
+
+    let mut texture_ids: Vec<u32> = vec![0; texture_paths.len()]; 
+    gl::GenTextures(texture_paths.len() as i32, texture_ids.as_mut_slice().as_mut_ptr());
+
+
+    let mut i = 0;
+    for texture_path in texture_paths{
+
+        gl::BindTexture(gl::TEXTURE_2D, texture_ids[i]);
+
+        // set the texture wrapping/filtering options (on the currently bound texture object)
+        gl::TexParameteri(gl::TEXTURE_2D, gl::TEXTURE_WRAP_S, gl::REPEAT as i32);	
+        gl::TexParameteri(gl::TEXTURE_2D, gl::TEXTURE_WRAP_T, gl::REPEAT as i32);
+        gl::TexParameteri(gl::TEXTURE_2D, gl::TEXTURE_MIN_FILTER, gl::LINEAR_MIPMAP_LINEAR as i32);
+        gl::TexParameteri(gl::TEXTURE_2D, gl::TEXTURE_MAG_FILTER, gl::LINEAR as i32);
+
+        let (pixels, width, height) = load_image_to_buffer(texture_path);
+
+
+
+        gl::TexImage2D(gl::TEXTURE_2D,
+            0,
+            gl::RGBA as i32,
+            width as i32,
+            height as i32,
+            0,
+            gl::RGBA,
+            gl::FLOAT,
+            pixels.as_ptr() as *const _
+        );
+
+        gl::GenerateMipmap(gl::TEXTURE_2D);
+
+        i += 1;
+    }
+
+    texture_ids
+
+
+
+}

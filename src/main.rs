@@ -3,10 +3,8 @@
 // Libs
 use colored::Colorize;
 
-
 // Locals
 mod render;
-mod texture;
 //mod perlin_2d;
 
 
@@ -34,12 +32,11 @@ fn main() {
 
     println!("{}","Building Shaders...".green().italic());
 
-    let data: [f32; 36] = [
+    let data: [f32; 27] = [
                     
-    -1.0, -1.0, 0.5, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0,
-    -1.0, 1.0, 0.5, 0.0, 1.0, 0.0, 1.0, 0.0, 1.0,
-    1.0, -1.0, 0.5, 1.0, 0.0, 0.0, 0.0, 1.0, 1.0,
-    1.0, 1.0, 0.5, 1.0, 1.0, 1.0, 0.0, 1.0, 1.0,
+    -1.0, -1.0, 0.5, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0,
+    0.5, 1.0, 0.5, 0.75, 1.0, 0.0, 0.0, 0.0, 1.0,
+    1.0, -1.0, 0.5, 1.0, 0.0, 1.0, 1.0, 1.0, 1.0,
     
     ];
 
@@ -64,42 +61,23 @@ fn main() {
 
         shader_program = render::create_shader_program(vertex_shader_source, fragment_shader_source, geometry_shader_source);
         render::gl::UseProgram(shader_program);
+
+        println!("{}","Loading Textures...".green().italic());
+
+        let mut paths : Vec<String> = Vec::new();
+        paths.push("src/assets/floor_stone_1.png".to_owned());
+        paths.push("src/assets/floor_stone_2.png".to_owned());
         
-        let mut tex: u32 = 0;
-        render::gl::GenTextures(1, &mut tex);
-        render::gl::BindTexture(render::gl::TEXTURE_2D, tex);
-
-        // set the texture wrapping/filtering options (on the currently bound texture object)
-        render::gl::TexParameteri(render::gl::TEXTURE_2D, render::gl::TEXTURE_WRAP_S, render::gl::REPEAT as i32);	
-        render::gl::TexParameteri(render::gl::TEXTURE_2D, render::gl::TEXTURE_WRAP_T, render::gl::REPEAT as i32);
-        render::gl::TexParameteri(render::gl::TEXTURE_2D, render::gl::TEXTURE_MIN_FILTER, render::gl::LINEAR_MIPMAP_LINEAR as i32);
-        render::gl::TexParameteri(render::gl::TEXTURE_2D, render::gl::TEXTURE_MAG_FILTER, render::gl::LINEAR as i32);
-
-
-        let mut image = texture::load_image_to_buffer("src/assets/floor_stone_1.png".to_owned());
-        image = image.flipv();
-        let image = image.to_rgba32f();
-        let pixels = image.to_vec();
-
-        render::gl::TexImage2D(render::gl::TEXTURE_2D,
-            0,
-            render::gl::RGBA as i32,
-            image.width() as i32,
-            image.height() as i32,
-            0,
-            render::gl::RGBA,
-            render::gl::FLOAT,
-            pixels.as_ptr() as *const _
-        );
-
-        render::gl::GenerateMipmap(render::gl::TEXTURE_2D);
-
+        
+        let texture_ids = render::load_textures(paths);
+        render::gl::BindTexture(gl::TEXTURE_2D, texture_ids[0]);
 
         
 
         render::gl::Enable(gl::DEPTH_TEST);
         println!("{} {}","Gl Error Code:".italic().green(),render::gl::GetError());
         
+
         
 
     }
@@ -112,7 +90,7 @@ fn main() {
     
     println!("{}","Starting Gameloop...".green().italic());
     'gameloop: loop {
-  
+
         for event in event_pump.poll_iter() {
 
             match event {
@@ -121,13 +99,6 @@ fn main() {
                 _ => {}                
             }
         }
-
-        
-
-
-
-
-
 
 
         unsafe { 

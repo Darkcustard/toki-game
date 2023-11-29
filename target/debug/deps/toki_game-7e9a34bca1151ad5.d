@@ -1,7 +1,6 @@
-/home/finn/coding/rust/2D/toki-game/target/debug/deps/toki_game-7e9a34bca1151ad5.rmeta: src/main.rs src/render.rs src/texture.rs
+/home/finn/coding/rust/2D/toki-game/target/debug/deps/toki_game-7e9a34bca1151ad5.rmeta: src/main.rs src/render.rs
 
-/home/finn/coding/rust/2D/toki-game/target/debug/deps/toki_game-7e9a34bca1151ad5.d: src/main.rs src/render.rs src/texture.rs
+/home/finn/coding/rust/2D/toki-game/target/debug/deps/toki_game-7e9a34bca1151ad5.d: src/main.rs src/render.rs
 
 src/main.rs:
 src/render.rs:
-src/texture.rs:

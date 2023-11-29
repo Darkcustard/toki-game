@@ -8,7 +8,5 @@ out vec4 FragColor;
 
 void main()
 {
-    //FragColor = texture(tex, bTexPos);
-    FragColor = bColor;
-
+    FragColor = texture(tex, bTexPos) * bColor;
 } 

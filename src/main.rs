@@ -36,13 +36,11 @@ fn main() {
 
     let data: [f32; 36] = [
                     
+    -1.0, -1.0, 0.5, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0,
     -1.0, 1.0, 0.5, 0.0, 1.0, 0.0, 1.0, 0.0, 1.0,
-    1.0, 1.0, 0.5, 1.0, 1.0, 0.0, 1.0, 1.0, 1.0,
-    -1.0, -1.0, 0.5, 0.0, 0.0, 0.0, 1.0, 0.5, 1.0,
-    1.0, -1.0, 0.5, 1.0, 0.0, 1.0, 1.0, 0.0, 1.0,
+    1.0, -1.0, 0.5, 1.0, 0.0, 0.0, 0.0, 1.0, 1.0,
+    1.0, 1.0, 0.5, 1.0, 1.0, 1.0, 0.0, 1.0, 1.0,
     
-
-
     ];
 
 
@@ -79,19 +77,22 @@ fn main() {
 
 
         let mut image = texture::load_image_to_buffer("src/assets/floor_stone_1.png".to_owned());
-        let image = image.to_rgba16();
-        let pixels = image.as_raw();
+        image = image.flipv();
+        let image = image.to_rgba32f();
+        let pixels = image.to_vec();
 
         render::gl::TexImage2D(render::gl::TEXTURE_2D,
             0,
-            render::gl::RGB as i32,
+            render::gl::RGBA as i32,
             image.width() as i32,
             image.height() as i32,
             0,
             render::gl::RGBA,
-            render::gl::UNSIGNED_INT,
-            pixels.as_ptr() as *const std::os::raw::c_void
+            render::gl::FLOAT,
+            pixels.as_ptr() as *const _
         );
+
+        render::gl::GenerateMipmap(render::gl::TEXTURE_2D);
 
 
         
@@ -135,7 +136,7 @@ fn main() {
             render::gl::Clear(gl::DEPTH_BUFFER_BIT);
             render::gl::Clear(gl::COLOR_BUFFER_BIT);
             
-            render::gl::DrawArrays(gl::TRIANGLE_STRIP, 0, data.len() as i32);   
+            render::gl::DrawArrays(gl::TRIANGLE_STRIP, 0, (data.len()/9) as i32);   
 
             window.gl_swap_window(); 
         }

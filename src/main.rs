@@ -5,6 +5,7 @@ use colored::Colorize;
 
 // Locals
 mod render;
+mod object;
 //mod perlin_2d;
 
 
@@ -12,6 +13,8 @@ mod render;
 fn main() {
 
     println!("\n\n{}\n","Starting Toki".bright_cyan().underline());
+
+    let resolution: [u32;2] = [500,500];
 
     println!("{}","Starting SDL context and video subsys...".green().italic());
     let sdl_context = render::sdl2::init().unwrap();
@@ -32,14 +35,11 @@ fn main() {
 
     println!("{}","Building Shaders...".green().italic());
 
-    let data: [f32; 27] = [
-                    
-    -1.0, -1.0, 0.5, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0,
-    0.5, 1.0, 0.5, 0.75, 1.0, 0.0, 0.0, 0.0, 1.0,
-    1.0, -1.0, 0.5, 1.0, 0.0, 1.0, 1.0, 1.0, 1.0,
-    
-    ];
+    let mut texture_ids = Vec::new();
 
+    let mut tiles: Vec<object::DefaultTile> = Vec::new();
+    tiles.push(object::DefaultTile::new(0, -100.0, -100.0, 200, 200, 0.0));
+    tiles.push(object::DefaultTile::new(0, 100.0, 100.0, 200, 200, 0.0));
 
     unsafe{
 
@@ -49,7 +49,9 @@ fn main() {
         
         vbo = render::init_vbo_array();
         assert_ne!(vbo, [0,0,0,0]);
-        render::gl::BufferData(render::gl::ARRAY_BUFFER, std::mem::size_of_val(&data) as isize, data.as_ptr().cast(), render::gl::DYNAMIC_DRAW);
+
+        render::gl::BindBuffer(render::gl::ARRAY_BUFFER, vbo[0]);
+        //render::gl::BufferData(render::gl::ARRAY_BUFFER, std::mem::size_of_val(&databr) as isize, databr.as_ptr().cast(), render::gl::DYNAMIC_DRAW);
 
         render::init_tex_vertattribs();
 
@@ -65,11 +67,12 @@ fn main() {
         println!("{}","Loading Textures...".green().italic());
 
         let mut paths : Vec<String> = Vec::new();
+
         paths.push("src/assets/floor_stone_1.png".to_owned());
         paths.push("src/assets/floor_stone_2.png".to_owned());
         
         
-        let texture_ids = render::load_textures(paths);
+        texture_ids = render::load_textures(paths);
         render::gl::BindTexture(gl::TEXTURE_2D, texture_ids[0]);
 
         
@@ -106,8 +109,21 @@ fn main() {
             render::gl::ClearColor(0.05, 0.4, 0.5, 1.0);
             render::gl::Clear(gl::DEPTH_BUFFER_BIT);
             render::gl::Clear(gl::COLOR_BUFFER_BIT);
-            
-            render::gl::DrawArrays(gl::TRIANGLE_STRIP, 0, (data.len()/9) as i32);   
+
+            for tile in &mut tiles{
+
+                tile.left += 0.1;
+
+                let (texture_id, drawdata) = tile.get_draw(resolution, [0.0, 0.0]);
+                render::gl::BufferData(render::gl::ARRAY_BUFFER, std::mem::size_of_val(&drawdata) as isize, drawdata.as_ptr().cast(), render::gl::DYNAMIC_DRAW);
+                render::gl::BindTexture(gl::TEXTURE_2D, texture_ids[texture_id as usize]);
+                render::gl::DrawArrays(gl::TRIANGLE_STRIP, 0, (drawdata.len()/9) as i32);  
+
+            }
+
+            //render::gl::BufferData(render::gl::ARRAY_BUFFER, std::mem::size_of_val(&databl) as isize, databl.as_ptr().cast(), render::gl::DYNAMIC_DRAW);
+            //render::gl::BindTexture(gl::TEXTURE_2D, texture_ids[1]);
+            //render::gl::DrawArrays(gl::TRIANGLES, 0, (databl.len()/9) as i32);  
 
             window.gl_swap_window(); 
         }

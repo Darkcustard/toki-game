@@ -85,7 +85,7 @@ pub unsafe fn init_vbo_array() -> [u32;4]{
 
 }
 
-pub unsafe fn create_shader_program( vertex_shader_source : String, fragment_shader_source : String, geometry_shader_source : String ) -> u32 {
+pub unsafe fn create_shader_program( vertex_shader_source : String, fragment_shader_source : String) -> u32 {
 
 
         // Create and compile shaders

@@ -17,7 +17,7 @@ fn main() {
 
     println!("\n\n{}\n","Starting Toki".bright_cyan().underline());
 
-    let resolution: [u32;2] = [500,500];
+    let resolution: [u32;2] = [1000,1000];
 
     println!("{}","Starting SDL context and video subsys...".green().italic());
     let sdl_context = render::sdl2::init().unwrap();
@@ -26,7 +26,7 @@ fn main() {
     
 
     println!("{}","Creating window...".green().italic());
-    let window = render::create_window(sdl_context, &video_subsys, "Toki", [500,500]);
+    let window = render::create_window(sdl_context, &video_subsys, "Toki", resolution);
     let gl_context = window.gl_create_context().unwrap();
 
     println!("{}", "Loading GL...".green().italic());
@@ -35,7 +35,10 @@ fn main() {
     
     let mut vao: [u32;4] = [0,0,0,0];
     let mut vbo: [u32;4] = [0,0,0,0];
-    let mut shader_program : u32 = 0;
+    let mut tile_shader_program : u32 = 0;
+
+    let mut lightmap_shader_program : u32 = 0;
+    let mut lightmap_texture : u32 = 0;
 
     println!("{}","Building Shaders...".green().italic());
 
@@ -49,11 +52,11 @@ fn main() {
     let height = resolution[1] as i32 / y_count;
     let mut tile_number : i32 = 0;
 
-    for y in 0..x_count {
-        for x in 0..y_count{
+    for y in 0..y_count {
+        for x in 0..x_count{
             tiles.push(object::DefaultTile::new(
 
-                (tile_number % 3) as u32,
+                2 as u32,
                 (-(resolution[0] as i32)/2 + x*width) as f32,
                 (-(resolution[1] as i32)/2 + y*height) as f32,
                 width as u32,
@@ -79,13 +82,11 @@ fn main() {
         render::init_tex_vertattribs();
 
         
+        // Texture Drawing Engine
+        let tile_vertex_shader_source = render::load_shader("tile_vertex".to_owned());
+        let tile_fragment_shader_source = render::load_shader("tile_fragment".to_owned());
 
-        let vertex_shader_source = render::load_shader("vertex".to_owned());
-        let fragment_shader_source = render::load_shader("fragment".to_owned());
-        let geometry_shader_source = render::load_shader("geometry".to_owned());
-
-        shader_program = render::create_shader_program(vertex_shader_source, fragment_shader_source, geometry_shader_source);
-        render::gl::UseProgram(shader_program);
+        tile_shader_program = render::create_shader_program(tile_vertex_shader_source, tile_fragment_shader_source);
 
         println!("{}","Loading Textures...".green().italic());
 
@@ -93,13 +94,24 @@ fn main() {
 
         paths.push("src/assets/floor_stone_1.png".to_owned());
         paths.push("src/assets/floor_stone_2.png".to_owned());
-        paths.push("src/assets/floor_stone_1_oldtest.png".to_owned());
+        paths.push("src/assets/floor_stone_bricks_1.png".to_owned());
         
         
         texture_ids = render::load_textures(paths);
         render::gl::BindTexture(gl::TEXTURE_2D, texture_ids[0]);
 
-        
+        // Lighting Engine
+        render::gl::BindVertexArray(vao[1]);
+        render::gl::BindBuffer(render::gl::ARRAY_BUFFER, vbo[1]);
+
+        let lightmap_vertex_shader_source = render::load_shader("lightmap_vertex".to_owned());
+        let lightmap_fragment_shader_source = render::load_shader("lightmap_fragment".to_owned());
+
+        lightmap_shader_program = render::create_shader_program(lightmap_vertex_shader_source, lightmap_fragment_shader_source);
+        render::gl::UseProgram(lightmap_shader_program);
+
+
+
 
         render::gl::Enable(gl::DEPTH_TEST);
         println!("{} {}","Gl Error Code:".italic().green(),render::gl::GetError());
@@ -111,12 +123,11 @@ fn main() {
 
     // Use a texture
 
-    
-    
 
     
     println!("{}","Starting Gameloop...".green().italic());
     'gameloop: loop {
+
 
         for event in event_pump.poll_iter() {
 
@@ -130,7 +141,7 @@ fn main() {
 
         unsafe { 
 
-            render::gl::ClearColor(0.05, 0.4, 0.5, 1.0);
+            render::gl::ClearColor(0.0, 0.0, 0.0, 1.0);
             render::gl::Clear(gl::DEPTH_BUFFER_BIT);
             render::gl::Clear(gl::COLOR_BUFFER_BIT);
 
@@ -138,8 +149,11 @@ fn main() {
             let perspective = [mouse_state.x() as f32 / resolution[0] as f32, (resolution[1] as i32 - mouse_state.y()) as f32 / resolution[1] as f32];
             let perspective = [perspective[0]*2.0-1.0, perspective[1]*2.0-1.0];
 
-            for tile in &mut tiles{
+            render::gl::UseProgram(tile_shader_program);
+            render::gl::BindVertexArray(vao[0]);
+            render::gl::BindBuffer(render::gl::ARRAY_BUFFER, vbo[0]);
 
+            for tile in &mut tiles{
 
                 let (texture_id, drawdata) = tile.get_draw(resolution, perspective);
                 render::gl::BufferData(render::gl::ARRAY_BUFFER, std::mem::size_of_val(&drawdata) as isize, drawdata.as_ptr().cast(), render::gl::DYNAMIC_DRAW);

@@ -1,0 +1,8 @@
+Texture Based Lighting System ( WORKING ) ( FRAME BUFFERS AND A SECOND VAO )
+Character 
+Camera & Perspective Based Rendering
+Enemies
+Items and Loot pools
+minibosses and bosses
+Map Generation
+Menu and UI elements

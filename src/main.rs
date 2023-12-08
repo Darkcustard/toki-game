@@ -204,7 +204,9 @@ fn main() {
             render::gl::BindBuffer(render::gl::ARRAY_BUFFER, vbo[1]);
             render::gl::BindFramebuffer(render::gl::FRAMEBUFFER, lightmap_framebuffer);
             
-
+            // get Light uniform locations
+            let (color_pos, position_pos, radius_pos, brightness_pos, count_pos) = render::get_lighting_uniform_locations(lightmap_shader_program);
+            
 
 
 

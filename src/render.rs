@@ -258,6 +258,7 @@ pub fn load_image_to_buffer( path : String ) -> (Vec<f32>, u32, u32) {
 
 pub unsafe fn load_textures( texture_paths : Vec<String> ) -> Vec<u32> {
 
+
     let mut texture_ids: Vec<u32> = vec![0; texture_paths.len()]; 
     gl::GenTextures(texture_paths.len() as i32, texture_ids.as_mut_slice().as_mut_ptr());
 
@@ -298,3 +299,16 @@ pub unsafe fn load_textures( texture_paths : Vec<String> ) -> Vec<u32> {
 
 
 }
+
+pub unsafe fn get_lighting_uniform_locations ( program : u32 ) -> (i32, i32, i32, i32, i32) {
+    
+    let color = gl::GetUniformLocation(program, "light_colors".as_ptr() as *const i8);
+    let position = gl::GetUniformLocation(program, "light_positions".as_ptr() as *const i8);
+    let radius = gl::GetUniformLocation(program, "light_radii".as_ptr() as *const i8);
+    let brightness = gl::GetUniformLocation(program, "light_brightnesses".as_ptr() as *const i8);
+    let count = gl::GetUniformLocation(program, "light_count".as_ptr() as *const i8);
+
+    (color, position, radius, brightness, count)
+
+}
+

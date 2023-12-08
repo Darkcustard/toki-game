@@ -1,9 +1,9 @@
 #version 330 core
 
-uniform vec2 light_positions[1000];
-uniform float light_radii[1000];
-uniform vec3 light_colors[1000];
-uniform float light_brightnesses[1000];
+uniform vec3 light_colors[100];
+uniform vec2 light_positions[100];
+uniform float light_radii[100];
+uniform float light_brightnesses[100];
 uniform int light_count;
 
 out vec4 FragColor; 

@@ -17,6 +17,8 @@ fn main() {
 
     println!("\n\n{}\n","Starting Toki".bright_cyan().underline());
 
+
+    // Back end init
     let resolution: [u32;2] = [1000,1000];
 
     println!("{}","Starting SDL context and video subsys...".green().italic());
@@ -24,7 +26,6 @@ fn main() {
     let video_subsys = sdl_context.video().unwrap();
     let mut event_pump = sdl_context.event_pump().unwrap();
     
-
     println!("{}","Creating window...".green().italic());
     let window = render::create_window(sdl_context, &video_subsys, "Toki", resolution);
     let gl_context = window.gl_create_context().unwrap();
@@ -32,20 +33,28 @@ fn main() {
     println!("{}", "Loading GL...".green().italic());
     render::gl::load_with(|s| video_subsys.gl_get_proc_address(s) as *const std::os::raw::c_void);
     
-    
+
+
+    // Variable Initialization
     let mut vao: [u32;4] = [0,0,0,0];
     let mut vbo: [u32;4] = [0,0,0,0];
-    let mut tile_shader_program : u32 = 0;
 
+    let mut tile_shader_program : u32 = 0;
     let mut lightmap_shader_program : u32 = 0;
-    let mut lightmap_texture : u32 = 0;
+
+    
 
     println!("{}","Building Shaders...".green().italic());
 
     let mut texture_ids = Vec::new();
+    let mut lightmap_texture : u32 = 0;
 
+    let mut lightmap_framebuffer : u32 = 0;
+
+
+
+    // Naive Tile Test
     let mut tiles: Vec<object::DefaultTile> = Vec::new();
-
     let x_count = 10;
     let y_count = 10;
     let width = resolution[0] as i32 / x_count;
@@ -56,7 +65,7 @@ fn main() {
         for x in 0..x_count{
             tiles.push(object::DefaultTile::new(
 
-                2 as u32,
+                0 as u32,
                 (-(resolution[0] as i32)/2 + x*width) as f32,
                 (-(resolution[1] as i32)/2 + y*height) as f32,
                 width as u32,
@@ -67,8 +76,12 @@ fn main() {
 
         }
     }
+
+
+
     unsafe{
 
+        // Tile Buffer and VAO init
         render::gl::GenVertexArrays(4,vao.as_mut_ptr());
         render::gl::BindVertexArray(vao[0]);
         assert_ne!(vao, [0,0,0,0]);
@@ -78,38 +91,65 @@ fn main() {
 
         render::gl::BindBuffer(render::gl::ARRAY_BUFFER, vbo[0]);
         //render::gl::BufferData(render::gl::ARRAY_BUFFER, std::mem::size_of_val(&databr) as isize, databr.as_ptr().cast(), render::gl::DYNAMIC_DRAW);
-
         render::init_tex_vertattribs();
 
         
-        // Texture Drawing Engine
+
+        // Texture Drawing Program
         let tile_vertex_shader_source = render::load_shader("tile_vertex".to_owned());
         let tile_fragment_shader_source = render::load_shader("tile_fragment".to_owned());
-
         tile_shader_program = render::create_shader_program(tile_vertex_shader_source, tile_fragment_shader_source);
 
+
+
+
+        // Lighting Engine
+
+        // Configure Lighting VAO [1]
+        render::gl::BindVertexArray(vao[1]);
+        render::gl::BindBuffer(render::gl::ARRAY_BUFFER, vbo[1]);
+        render::init_lightmap_vertattribs();
+
+
+        // Create Texture and new framebuffer
+        render::gl::GenTextures(1, &mut lightmap_texture);
+        render::gl::GenFramebuffers(1, &mut lightmap_framebuffer);
+
+        // Init Texture
+        render::gl::BindTexture(render::gl::TEXTURE_2D, lightmap_texture);
+        render::gl::TexImage2D(render::gl::TEXTURE_2D, 0, render::gl::RGB as i32, width, height, 0, render::gl::RGB, render::gl::UNSIGNED_BYTE, std::ptr::null());
+        render::gl::TexParameteri(render::gl::TEXTURE_2D, render::gl::TEXTURE_MIN_FILTER, render::gl::LINEAR as i32);
+        render::gl::TexParameteri(render::gl::TEXTURE_2D, render::gl::TEXTURE_MAG_FILTER, render::gl::LINEAR as i32);
+        
+
+
+        // Attach Frame Buffer to Texture
+        render::gl::BindFramebuffer(render::gl::FRAMEBUFFER, lightmap_framebuffer);
+        render::gl::FramebufferTexture2D(render::gl::FRAMEBUFFER, render::gl::COLOR_ATTACHMENT0, render::gl::TEXTURE_2D, lightmap_texture, 0);
+
+
+        render::gl::BindVertexArray(vao[1]);
+        render::gl::BindBuffer(render::gl::ARRAY_BUFFER, vbo[1]);
+
+
+        // Build Shader Program
+        let lightmap_vertex_shader_source = render::load_shader("lightmap_vertex".to_owned());
+        let lightmap_fragment_shader_source = render::load_shader("lightmap_fragment".to_owned());
+        lightmap_shader_program = render::create_shader_program(lightmap_vertex_shader_source, lightmap_fragment_shader_source);
+        //render::gl::UseProgram(lightmap_shader_program);
+
+
+
+
+
+
+        // Textures
         println!("{}","Loading Textures...".green().italic());
 
         let mut paths : Vec<String> = Vec::new();
 
-        paths.push("src/assets/floor_stone_1.png".to_owned());
-        paths.push("src/assets/floor_stone_2.png".to_owned());
         paths.push("src/assets/floor_stone_bricks_1.png".to_owned());
-        
-        
         texture_ids = render::load_textures(paths);
-        render::gl::BindTexture(gl::TEXTURE_2D, texture_ids[0]);
-
-        // Lighting Engine
-        render::gl::BindVertexArray(vao[1]);
-        render::gl::BindBuffer(render::gl::ARRAY_BUFFER, vbo[1]);
-
-        let lightmap_vertex_shader_source = render::load_shader("lightmap_vertex".to_owned());
-        let lightmap_fragment_shader_source = render::load_shader("lightmap_fragment".to_owned());
-
-        lightmap_shader_program = render::create_shader_program(lightmap_vertex_shader_source, lightmap_fragment_shader_source);
-        render::gl::UseProgram(lightmap_shader_program);
-
 
 
 
@@ -141,17 +181,27 @@ fn main() {
 
         unsafe { 
 
+
+
+            // Clear Buffers and draw BG
             render::gl::ClearColor(0.0, 0.0, 0.0, 1.0);
             render::gl::Clear(gl::DEPTH_BUFFER_BIT);
             render::gl::Clear(gl::COLOR_BUFFER_BIT);
 
+
+            // Mouse light test
             let mouse_state = render::sdl2::mouse::MouseState::new(&event_pump);
             let perspective = [mouse_state.x() as f32 / resolution[0] as f32, (resolution[1] as i32 - mouse_state.y()) as f32 / resolution[1] as f32];
             let perspective = [perspective[0]*2.0-1.0, perspective[1]*2.0-1.0];
 
+            
+        
+
+            // Configure program for tiles and Draw...
             render::gl::UseProgram(tile_shader_program);
             render::gl::BindVertexArray(vao[0]);
             render::gl::BindBuffer(render::gl::ARRAY_BUFFER, vbo[0]);
+            render::gl::BindFramebuffer(render::gl::FRAMEBUFFER, 0);
 
             for tile in &mut tiles{
 
@@ -162,9 +212,6 @@ fn main() {
 
             }
 
-            //render::gl::BufferData(render::gl::ARRAY_BUFFER, std::mem::size_of_val(&databl) as isize, databl.as_ptr().cast(), render::gl::DYNAMIC_DRAW);
-            //render::gl::BindTexture(gl::TEXTURE_2D, texture_ids[1]);
-            //render::gl::DrawArrays(gl::TRIANGLES, 0, (databl.len()/9) as i32);  
 
             window.gl_swap_window(); 
         }

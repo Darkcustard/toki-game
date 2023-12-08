@@ -73,6 +73,25 @@ pub unsafe fn init_tex_vertattribs( ) {
 
 }
 
+pub unsafe fn init_lightmap_vertattribs () {
+
+    // X, Y 
+    gl::VertexAttribPointer(
+        0, 
+        2,
+        gl::FLOAT,
+        gl::FALSE,
+        (2*std::mem::size_of::<f32>()) as i32,
+        0 as *const _,
+
+    );
+
+    gl::EnableVertexAttribArray(0);
+
+
+
+}
+
 pub unsafe fn init_vbo_array() -> [u32;4]{
     
     let mut vbos: [u32;4] = [0,0,0,0];

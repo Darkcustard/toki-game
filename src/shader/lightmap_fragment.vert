@@ -1,12 +1,11 @@
 #version 330 core
 
-uniform sampler2D tex;
+uniform vec2 positions[1000];
 
-in vec2 bTexPos;
-in vec4 bColor;
-out vec4 FragColor;
+
+out vec4 FragColor; 
 
 void main()
 {
-    FragColor = texture(tex, bTexPos) * bColor;
+    FragColor = vec4(0.0, 0.0, 0.0, 0.0);
 } 

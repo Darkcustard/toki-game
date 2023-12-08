@@ -111,16 +111,20 @@ fn main() {
         render::init_lightmap_vertattribs();
 
 
+        // Send Vetices to lightmapbuffer
+        let screen_vertices : [f32; 8] = [-1.0, -1.0, -1.0, 1.0, 1.0, -1.0, 1.0, 1.0];
+        render::gl::BufferData(render::gl::ARRAY_BUFFER, std::mem::size_of_val(&screen_vertices) as isize, screen_vertices.as_ptr().cast(), render::gl::DYNAMIC_DRAW);
+
+
         // Create Texture and new framebuffer
         render::gl::GenTextures(1, &mut lightmap_texture);
         render::gl::GenFramebuffers(1, &mut lightmap_framebuffer);
 
         // Init Texture
         render::gl::BindTexture(render::gl::TEXTURE_2D, lightmap_texture);
-        render::gl::TexImage2D(render::gl::TEXTURE_2D, 0, render::gl::RGB as i32, width, height, 0, render::gl::RGB, render::gl::UNSIGNED_BYTE, std::ptr::null());
+        render::gl::TexImage2D(render::gl::TEXTURE_2D, 0, render::gl::RGBA as i32, width, height, 0, render::gl::RGBA, render::gl::UNSIGNED_BYTE, std::ptr::null());
         render::gl::TexParameteri(render::gl::TEXTURE_2D, render::gl::TEXTURE_MIN_FILTER, render::gl::LINEAR as i32);
         render::gl::TexParameteri(render::gl::TEXTURE_2D, render::gl::TEXTURE_MAG_FILTER, render::gl::LINEAR as i32);
-        
 
 
         // Attach Frame Buffer to Texture
@@ -193,6 +197,16 @@ fn main() {
             let mouse_state = render::sdl2::mouse::MouseState::new(&event_pump);
             let perspective = [mouse_state.x() as f32 / resolution[0] as f32, (resolution[1] as i32 - mouse_state.y()) as f32 / resolution[1] as f32];
             let perspective = [perspective[0]*2.0-1.0, perspective[1]*2.0-1.0];
+            
+            // Configure program for lightmap and Draw...
+            render::gl::UseProgram(lightmap_shader_program);
+            render::gl::BindVertexArray(vao[1]);
+            render::gl::BindBuffer(render::gl::ARRAY_BUFFER, vbo[1]);
+            render::gl::BindFramebuffer(render::gl::FRAMEBUFFER, lightmap_framebuffer);
+            
+
+
+
 
             
         

@@ -132,9 +132,6 @@ fn main() {
         render::gl::FramebufferTexture2D(render::gl::FRAMEBUFFER, render::gl::COLOR_ATTACHMENT0, render::gl::TEXTURE_2D, lightmap_texture, 0);
 
 
-        render::gl::BindVertexArray(vao[1]);
-        render::gl::BindBuffer(render::gl::ARRAY_BUFFER, vbo[1]);
-
 
         // Build Shader Program
         let lightmap_vertex_shader_source = render::load_shader("lightmap_vertex".to_owned());
@@ -166,6 +163,13 @@ fn main() {
     }
 
     // Use a texture
+
+    // Define Testlight
+    let colours: [f32; 6] = [1.0, 0.0, 0.0, 0.0, 0.0, 1.0];
+    let positions: [f32; 4] = [0.4, 0.4, 0.6, 0.6];
+    let radii: [f32;2] = [0.5, 0.5];
+    let brightnesses: [f32;2] = [1.0, 1.0];
+    let light_count: i32 = 2;
 
 
     
@@ -201,16 +205,23 @@ fn main() {
             // Configure program for lightmap and Draw...
             render::gl::UseProgram(lightmap_shader_program);
             render::gl::BindVertexArray(vao[1]);
-            render::gl::BindBuffer(render::gl::ARRAY_BUFFER, vbo[1]);
-            render::gl::BindFramebuffer(render::gl::FRAMEBUFFER, lightmap_framebuffer);
+            render::gl::BindBuffer(gl::ARRAY_BUFFER, vbo[1]);
+            
+            render::gl::BindTexture(gl::TEXTURE_2D, 0);
+            //render::gl::BindFramebuffer(render::gl::FRAMEBUFFER, lightmap_framebuffer);
+            render::gl::BindFramebuffer(render::gl::FRAMEBUFFER, 0);
             
             // get Light uniform locations
             let (color_pos, position_pos, radius_pos, brightness_pos, count_pos) = render::get_lighting_uniform_locations(lightmap_shader_program);
             
-
-
-
+            render::gl::Uniform3fv(color_pos, light_count, colours.as_ptr());
+            render::gl::Uniform2fv(position_pos, light_count, positions.as_ptr());
+            render::gl::Uniform1fv(radius_pos, light_count, radii.as_ptr());
+            render::gl::Uniform1fv(brightness_pos, light_count, brightnesses.as_ptr());
+            render::gl::Uniform1i(count_pos, light_count);
             
+            render::gl::DrawArrays(gl::TRIANGLE_STRIP, 0, 4);
+
         
 
             // Configure program for tiles and Draw...
@@ -224,7 +235,7 @@ fn main() {
                 let (texture_id, drawdata) = tile.get_draw(resolution, perspective);
                 render::gl::BufferData(render::gl::ARRAY_BUFFER, std::mem::size_of_val(&drawdata) as isize, drawdata.as_ptr().cast(), render::gl::DYNAMIC_DRAW);
                 render::gl::BindTexture(gl::TEXTURE_2D, texture_ids[texture_id as usize]);
-                render::gl::DrawArrays(gl::TRIANGLE_STRIP, 0, (drawdata.len()/9) as i32);  
+                //render::gl::DrawArrays(gl::TRIANGLE_STRIP, 0, (drawdata.len()/9) as i32);  
 
             }
 

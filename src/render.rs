@@ -73,7 +73,7 @@ pub unsafe fn init_tex_vertattribs( ) {
 
 }
 
-pub unsafe fn init_lightmap_vertattribs () {
+pub unsafe fn init_lightmap_vertattribs ( ) {
 
     // X, Y 
     gl::VertexAttribPointer(
@@ -302,11 +302,12 @@ pub unsafe fn load_textures( texture_paths : Vec<String> ) -> Vec<u32> {
 
 pub unsafe fn get_lighting_uniform_locations ( program : u32 ) -> (i32, i32, i32, i32, i32) {
     
-    let color = gl::GetUniformLocation(program, "light_colors".as_ptr() as *const i8);
-    let position = gl::GetUniformLocation(program, "light_positions".as_ptr() as *const i8);
-    let radius = gl::GetUniformLocation(program, "light_radii".as_ptr() as *const i8);
-    let brightness = gl::GetUniformLocation(program, "light_brightnesses".as_ptr() as *const i8);
-    let count = gl::GetUniformLocation(program, "light_count".as_ptr() as *const i8);
+    let color = gl::GetUniformLocation(program, std::ffi::CString::new("light_colors").expect("CString::new failed").as_ptr());
+    let position = gl::GetUniformLocation(program, std::ffi::CString::new("light_positions").expect("CString::new failed").as_ptr());
+    let radius = gl::GetUniformLocation(program, std::ffi::CString::new("light_radii").expect("CString::new failed").as_ptr());
+    let brightness = gl::GetUniformLocation(program, std::ffi::CString::new("light_brightnesses").expect("CString::new failed").as_ptr());
+    let count = gl::GetUniformLocation(program, std::ffi::CString::new("light_count").expect("CString::new failed").as_ptr());
+
 
     (color, position, radius, brightness, count)
 

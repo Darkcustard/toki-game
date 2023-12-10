@@ -1,7 +1,37 @@
 
 use super::utility as util;
+use std::time::{SystemTime, UNIX_EPOCH};
 
 
+pub struct Clock {
+
+    pub tick : u64,
+    time_at_last_tick : u128,
+
+}
+
+
+impl Clock{
+
+    pub fn new () -> Clock {
+
+        Clock { tick : 0, time_at_last_tick : SystemTime::now().duration_since(UNIX_EPOCH).expect("Error Processing Time").as_millis()}
+    
+    } 
+
+    pub fn update ( &mut self ) -> f64 {
+        
+        let current = SystemTime::now().duration_since(UNIX_EPOCH).expect("Error Processing Time").as_millis();
+        let dt = ( current - self.time_at_last_tick ) as f64 / 1000.0;
+        self.tick += 1;
+        self.time_at_last_tick = current;
+
+        dt
+        
+    }
+
+
+}
 
 
 

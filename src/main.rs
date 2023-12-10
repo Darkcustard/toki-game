@@ -2,6 +2,7 @@
 
 // Libs
 use colored::Colorize;
+use sdl2::libc::select;
 
 // Locals
 mod render;
@@ -19,7 +20,7 @@ fn main() {
 
 
     // Back end init
-    let resolution: [u32;2] = [1000,1000];
+    const resolution: [u32;2] = [1000,1000];
 
     println!("{}","Starting SDL context and video subsys...".green().italic());
     let sdl_context = render::sdl2::init().unwrap();
@@ -27,7 +28,7 @@ fn main() {
     let mut event_pump = sdl_context.event_pump().unwrap();
     
     println!("{}","Creating window...".green().italic());
-    let window = render::create_window(sdl_context, &video_subsys, "Toki", resolution);
+    let mut window = render::create_window(sdl_context, &video_subsys, "Toki", resolution);
     let gl_context = window.gl_create_context().unwrap();
 
     println!("{}", "Loading GL...".green().italic());
@@ -65,7 +66,7 @@ fn main() {
         for x in 0..x_count{
             tiles.push(object::DefaultTile::new(
 
-                0 as u32,
+                (y % 2)  as u32,
                 (-(resolution[0] as i32)/2 + x*width) as f32,
                 (-(resolution[1] as i32)/2 + y*height) as f32,
                 width as u32,
@@ -131,7 +132,13 @@ fn main() {
         render::gl::BindFramebuffer(render::gl::FRAMEBUFFER, lightmap_framebuffer);
         render::gl::FramebufferTexture2D(render::gl::FRAMEBUFFER, render::gl::COLOR_ATTACHMENT0, render::gl::TEXTURE_2D, lightmap_texture, 0);
 
-
+        // Check if the framebuffer is complete
+        //let status = gl::CheckFramebufferStatus(gl::FRAMEBUFFER);
+        //if status != gl::FRAMEBUFFER_COMPLETE {
+         //   println!("Framebuffer is not complete");
+        //} else {
+         //   println!("Framebuffer is complete");
+        //}
 
         // Build Shader Program
         let lightmap_vertex_shader_source = render::load_shader("lightmap_vertex".to_owned());
@@ -150,6 +157,7 @@ fn main() {
         let mut paths : Vec<String> = Vec::new();
 
         paths.push("src/assets/floor_stone_bricks_1.png".to_owned());
+        paths.push("src/assets/floor_stone_1.png".to_owned());
         texture_ids = render::load_textures(paths);
 
 
@@ -165,17 +173,21 @@ fn main() {
     // Use a texture
 
     // Define Testlight
-    let colours: [f32; 6] = [1.0, 0.0, 0.0, 0.0, 0.0, 1.0];
-    let positions: [f32; 4] = [0.4, 0.4, 0.6, 0.6];
-    let radii: [f32;2] = [0.5, 0.5];
-    let brightnesses: [f32;2] = [1.0, 1.0];
-    let light_count: i32 = 2;
+    let colours: [f32; 9] = [1.0, 0.9, 0.8, 1.0, 0.9, 0.8, 1.0, 0.9, 0.8 ];
+    let positions: [f32; 6] = [0.3, 0.3, 0.5, 0.5, 0.7, 0.7];
+    let radii: [f32;3] = [0.4, 0.4, 0.4];
+    let brightnesses: [f32;3] = [1.0, 1.0, 1.0];
+    let light_count: i32 = 3;
 
-
+    let mut time: f64 = 0.0;
+    let mut selected_texture: u32 = 9999;
+    let mut clock : object::Clock = object::Clock::new();
     
     println!("{}","Starting Gameloop...".green().italic());
     'gameloop: loop {
 
+        let dt = clock.update();
+        time += dt;
 
         for event in event_pump.poll_iter() {
 
@@ -197,6 +209,10 @@ fn main() {
             render::gl::Clear(gl::COLOR_BUFFER_BIT);
 
 
+
+
+
+
             // Mouse light test
             let mouse_state = render::sdl2::mouse::MouseState::new(&event_pump);
             let perspective = [mouse_state.x() as f32 / resolution[0] as f32, (resolution[1] as i32 - mouse_state.y()) as f32 / resolution[1] as f32];
@@ -207,9 +223,10 @@ fn main() {
             render::gl::BindVertexArray(vao[1]);
             render::gl::BindBuffer(gl::ARRAY_BUFFER, vbo[1]);
             
-            render::gl::BindTexture(gl::TEXTURE_2D, 0);
-            //render::gl::BindFramebuffer(render::gl::FRAMEBUFFER, lightmap_framebuffer);
-            render::gl::BindFramebuffer(render::gl::FRAMEBUFFER, 0);
+            
+            render::gl::BindFramebuffer(render::gl::FRAMEBUFFER, lightmap_framebuffer);
+
+
             
             // get Light uniform locations
             let (color_pos, position_pos, radius_pos, brightness_pos, count_pos) = render::get_lighting_uniform_locations(lightmap_shader_program);
@@ -221,8 +238,18 @@ fn main() {
             render::gl::Uniform1i(count_pos, light_count);
             
             render::gl::DrawArrays(gl::TRIANGLE_STRIP, 0, 4);
+            let mut pixels : Vec<f32> = vec![0.0; (resolution[0]*resolution[1]) as usize*4];
+            gl::ReadPixels(0, 0, resolution[0] as i32, resolution[1] as i32, gl::RGBA, gl::UNSIGNED_BYTE, pixels.as_ptr() as *mut std::ffi::c_void );
+            render::gl::ActiveTexture(gl::TEXTURE1);
+            render::gl::BindTexture(gl::TEXTURE_2D, lightmap_texture);
+            gl::TexImage2D(gl::TEXTURE_2D, 0, gl::RGBA as i32, resolution[0] as i32, resolution[1] as i32,  0, gl::RGBA, gl::UNSIGNED_BYTE, pixels.as_ptr() as *mut std::ffi::c_void);
 
-        
+
+
+
+
+
+
 
             // Configure program for tiles and Draw...
             render::gl::UseProgram(tile_shader_program);
@@ -234,12 +261,24 @@ fn main() {
 
                 let (texture_id, drawdata) = tile.get_draw(resolution, perspective);
                 render::gl::BufferData(render::gl::ARRAY_BUFFER, std::mem::size_of_val(&drawdata) as isize, drawdata.as_ptr().cast(), render::gl::DYNAMIC_DRAW);
-                render::gl::BindTexture(gl::TEXTURE_2D, texture_ids[texture_id as usize]);
-                //render::gl::DrawArrays(gl::TRIANGLE_STRIP, 0, (drawdata.len()/9) as i32);  
+                
+                if ( selected_texture != texture_id ) {
+                    render::gl::ActiveTexture(gl::TEXTURE0);
+                    render::gl::BindTexture(gl::TEXTURE_2D, texture_ids[texture_id as usize]);
+                    selected_texture = texture_id;
+                }
+
+                gl::Uniform1i(gl::GetUniformLocation(tile_shader_program, std::ffi::CString::new("tile_texture").expect("CString::new failed").as_ptr()), 0);
+                gl::Uniform1i(gl::GetUniformLocation(tile_shader_program, std::ffi::CString::new("light_texture").expect("CString::new failed").as_ptr()), 1);
+                
+                
+                render::gl::DrawArrays(gl::TRIANGLE_STRIP, 0, (drawdata.len()/9) as i32);  
 
             }
 
-
+            let fps = 1.0/dt;
+            let title = "Toki Game | ".to_owned() + &fps.round().to_string() + " fps";
+            window.set_title(&title).expect("Failed to Set title");
             window.gl_swap_window(); 
         }
         

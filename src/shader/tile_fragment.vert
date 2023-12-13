@@ -4,7 +4,6 @@ uniform sampler2D tile_texture;
 uniform sampler2D light_texture;
 
 in vec2 bTexPos;
-in vec4 bColor;
 out vec4 FragColor;
 
 void main()

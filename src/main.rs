@@ -92,6 +92,7 @@ fn main() {
 
         render::gl::BindBuffer(render::gl::ARRAY_BUFFER, vbo[0]);
         //render::gl::BufferData(render::gl::ARRAY_BUFFER, std::mem::size_of_val(&databr) as isize, databr.as_ptr().cast(), render::gl::DYNAMIC_DRAW);
+        
         render::init_tex_vertattribs();
 
         
@@ -162,7 +163,7 @@ fn main() {
 
 
 
-        render::gl::Enable(gl::DEPTH_TEST);
+        //render::gl::Enable(gl::DEPTH_TEST);
         println!("{} {}","Gl Error Code:".italic().green(),render::gl::GetError());
         
 
@@ -170,25 +171,39 @@ fn main() {
 
     }
 
-    // Use a texture
 
     // Define Testlight
-    let colours: [f32; 9] = [1.0, 0.9, 0.8, 1.0, 0.9, 0.8, 1.0, 0.9, 0.8 ];
-    let positions: [f32; 6] = [0.3, 0.3, 0.5, 0.5, 0.7, 0.7];
-    let radii: [f32;3] = [0.4, 0.4, 0.4];
-    let brightnesses: [f32;3] = [1.0, 1.0, 1.0];
-    let light_count: i32 = 3;
+    let colours: [f32; 6] = [1.0, 0.0, 0.0, 0.0, 0.0, 1.0 ];
+    let positions: [f32; 4] = [0.3, 0.3, 0.7, 0.7];
+    let radii: [f32;2] = [0.4, 0.4];
+    let brightnesses: [f32;2] = [1.0, 1.0];
+    let light_count: i32 = colours.len() as i32 /3;
 
+    // Time Trackers
     let mut time: f64 = 0.0;
-    let mut selected_texture: u32 = 9999;
     let mut clock : object::Clock = object::Clock::new();
+
+
+    // Texture rendering handler
+    let mut TextureRenderer = object::TextureRenderer::new();
+
+
+
     
     println!("{}","Starting Gameloop...".green().italic());
+
     'gameloop: loop {
 
+
+        // Track Time
         let dt = clock.update();
         time += dt;
 
+
+
+        let perspective = [time.cos() as f32 / 3.0, time.sin() as f32 / 3.0];
+
+        // Handle Events
         for event in event_pump.poll_iter() {
 
             match event {
@@ -208,37 +223,31 @@ fn main() {
             render::gl::Clear(gl::DEPTH_BUFFER_BIT);
             render::gl::Clear(gl::COLOR_BUFFER_BIT);
 
-
-
-
-
-
-            // Mouse light test
-            let mouse_state = render::sdl2::mouse::MouseState::new(&event_pump);
-            let perspective = [mouse_state.x() as f32 / resolution[0] as f32, (resolution[1] as i32 - mouse_state.y()) as f32 / resolution[1] as f32];
-            let perspective = [perspective[0]*2.0-1.0, perspective[1]*2.0-1.0];
             
             // Configure program for lightmap and Draw...
             render::gl::UseProgram(lightmap_shader_program);
             render::gl::BindVertexArray(vao[1]);
             render::gl::BindBuffer(gl::ARRAY_BUFFER, vbo[1]);
-            
-            
             render::gl::BindFramebuffer(render::gl::FRAMEBUFFER, lightmap_framebuffer);
 
-
-            
             // get Light uniform locations
-            let (color_pos, position_pos, radius_pos, brightness_pos, count_pos) = render::get_lighting_uniform_locations(lightmap_shader_program);
+            let (color_pos, position_pos, radius_pos, brightness_pos, count_pos, perspective_pos) = render::get_lighting_uniform_locations(lightmap_shader_program);
             
+
+            // Send Current Light data to shaders
             render::gl::Uniform3fv(color_pos, light_count, colours.as_ptr());
             render::gl::Uniform2fv(position_pos, light_count, positions.as_ptr());
             render::gl::Uniform1fv(radius_pos, light_count, radii.as_ptr());
             render::gl::Uniform1fv(brightness_pos, light_count, brightnesses.as_ptr());
+            render::gl::Uniform2f(perspective_pos, perspective[0], perspective[1]);
             render::gl::Uniform1i(count_pos, light_count);
             
+
+            // Draw lightmap to frame buffer
             render::gl::DrawArrays(gl::TRIANGLE_STRIP, 0, 4);
             let mut pixels : Vec<f32> = vec![0.0; (resolution[0]*resolution[1]) as usize*4];
+
+            // Write lightmap framebuffer to texture
             gl::ReadPixels(0, 0, resolution[0] as i32, resolution[1] as i32, gl::RGBA, gl::UNSIGNED_BYTE, pixels.as_ptr() as *mut std::ffi::c_void );
             render::gl::ActiveTexture(gl::TEXTURE1);
             render::gl::BindTexture(gl::TEXTURE_2D, lightmap_texture);
@@ -256,26 +265,41 @@ fn main() {
             render::gl::BindVertexArray(vao[0]);
             render::gl::BindBuffer(render::gl::ARRAY_BUFFER, vbo[0]);
             render::gl::BindFramebuffer(render::gl::FRAMEBUFFER, 0);
+            render::gl::ActiveTexture(gl::TEXTURE0);
 
-            for tile in &mut tiles{
-
-                let (texture_id, drawdata) = tile.get_draw(resolution, perspective);
-                render::gl::BufferData(render::gl::ARRAY_BUFFER, std::mem::size_of_val(&drawdata) as isize, drawdata.as_ptr().cast(), render::gl::DYNAMIC_DRAW);
-                
-                if ( selected_texture != texture_id ) {
-                    render::gl::ActiveTexture(gl::TEXTURE0);
-                    render::gl::BindTexture(gl::TEXTURE_2D, texture_ids[texture_id as usize]);
-                    selected_texture = texture_id;
-                }
-
-                gl::Uniform1i(gl::GetUniformLocation(tile_shader_program, std::ffi::CString::new("tile_texture").expect("CString::new failed").as_ptr()), 0);
-                gl::Uniform1i(gl::GetUniformLocation(tile_shader_program, std::ffi::CString::new("light_texture").expect("CString::new failed").as_ptr()), 1);
-                
-                
-                render::gl::DrawArrays(gl::TRIANGLE_STRIP, 0, (drawdata.len()/9) as i32);  
-
+            
+            // Clear and Add Tiledata to renderer
+            TextureRenderer.clear();
+            for tile in &tiles{
+                TextureRenderer.targets.push(tile.get_drawdata(resolution));
             }
 
+            TextureRenderer.perspective = perspective;
+
+            // Batch draw objects based on textures
+            let texture_groups = TextureRenderer.get_render_data();
+
+            for texture_group in texture_groups {
+
+                let (texture_id, vertex_data ) = texture_group;
+            
+                // Bind Texture
+                render::gl::BindTexture(gl::TEXTURE_2D, texture_ids[texture_id as usize]);
+                
+                // Make sure uniforms are set
+                gl::Uniform1i(gl::GetUniformLocation(tile_shader_program, std::ffi::CString::new("tile_texture").expect("CString::new failed").as_ptr()), 0);
+                gl::Uniform1i(gl::GetUniformLocation(tile_shader_program, std::ffi::CString::new("light_texture").expect("CString::new failed").as_ptr()), 1);
+
+                render::gl::BufferData(render::gl::ARRAY_BUFFER,  (vertex_data.len() * std::mem::size_of::<f32>()) as isize, vertex_data.as_ptr() as *const std::ffi::c_void, render::gl::DYNAMIC_DRAW);
+
+
+                // Draw Tiles
+                render::gl::DrawArrays(gl::TRIANGLES, 0, (vertex_data.len()/5) as i32); 
+            }
+
+            
+
+            // Window refresh and fps counter
             let fps = 1.0/dt;
             let title = "Toki Game | ".to_owned() + &fps.round().to_string() + " fps";
             window.set_title(&title).expect("Failed to Set title");

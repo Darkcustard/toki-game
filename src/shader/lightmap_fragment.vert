@@ -5,20 +5,22 @@ uniform vec2 light_positions[100];
 uniform float light_radii[100];
 uniform float light_brightnesses[100];
 uniform int light_count;
+uniform vec2 light_perspective;
 
 out vec4 FragColor; 
 
 vec2 coordinates;
+vec4 final_color;
 
 void main()
 {
 
-    vec4 final_color = vec4(0.0, 0.0, 0.0, 0.0);
+    final_color = vec4(0.0);
 
     for (int i = 0; i < light_count; i++ ){
 
         vec3 light_color = normalize(light_colors[i]);
-        vec2 light_position = light_positions[i];
+        vec2 light_position = light_positions[i] - light_perspective/2.0;
         float light_radius = light_radii[i];
         float light_brightness = light_brightnesses[i];
 
@@ -30,12 +32,10 @@ void main()
         float light_dist = distance(light_position, coordinates);
 
 
-        float brightness = ( light_radius - light_dist ) / light_radius * light_brightness;
+        float brightness = max(0.0, (light_radius - light_dist) / light_radius) * light_brightness;
         vec3 color = brightness * light_color;
-        color = max(color, vec3(0.0));
 
-        final_color += vec4(color, 1.0);
-
+        final_color += vec4(color,0.0);
     }
 
 

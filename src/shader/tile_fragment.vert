@@ -12,5 +12,4 @@ void main()
     float yPix = gl_FragCoord.y / 1000.0;
 
     FragColor = texture(tile_texture, bTexPos) * texture(light_texture, vec2(xPix, yPix));
-
 }

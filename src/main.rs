@@ -8,6 +8,7 @@ use sdl2::libc::select;
 mod render;
 mod object;
 mod utility;
+mod perlin_2d;
 
 
 //mod perlin_2d;
@@ -43,34 +44,32 @@ fn main() {
     let mut tile_shader_program : u32 = 0;
     let mut lightmap_shader_program : u32 = 0;
 
+    let mut texture_ids = Vec::new();
+    let mut lightmap_texture : u32 = 0;
+    let mut lightmap_framebuffer : u32 = 0;
     
 
     println!("{}","Building Shaders...".green().italic());
 
-    let mut texture_ids = Vec::new();
-    let mut lightmap_texture : u32 = 0;
 
-    let mut lightmap_framebuffer : u32 = 0;
 
 
 
     // Naive Tile Test
     let mut tiles: Vec<object::DefaultTile> = Vec::new();
-    let x_count = 10;
-    let y_count = 10;
-    let width = resolution[0] as i32 / x_count;
-    let height = resolution[1] as i32 / y_count;
+    let x_count = 20;
+    let y_count = 20;
+    let width = 0.1;
+    let height = 0.1;
     let mut tile_number : i32 = 0;
 
     for y in 0..y_count {
         for x in 0..x_count{
             tiles.push(object::DefaultTile::new(
 
-                (y % 2)  as u32,
-                (-(resolution[0] as i32)/2 + x*width) as f32,
-                (-(resolution[1] as i32)/2 + y*height) as f32,
-                width as u32,
-                height as u32,
+                0  as u32,
+                object::Vec2::new(-1.0 + width* x as f32, -1.0 + height* y as f32),
+                object::Vec2::new(width, height),
                 0.0));
 
             tile_number += 1;
@@ -124,7 +123,7 @@ fn main() {
 
         // Init Texture
         render::gl::BindTexture(render::gl::TEXTURE_2D, lightmap_texture);
-        render::gl::TexImage2D(render::gl::TEXTURE_2D, 0, render::gl::RGBA as i32, width, height, 0, render::gl::RGBA, render::gl::UNSIGNED_BYTE, std::ptr::null());
+        render::gl::TexImage2D(render::gl::TEXTURE_2D, 0, render::gl::RGBA as i32, resolution[0] as i32, resolution[1] as i32, 0, render::gl::RGBA, render::gl::UNSIGNED_BYTE, std::ptr::null());
         render::gl::TexParameteri(render::gl::TEXTURE_2D, render::gl::TEXTURE_MIN_FILTER, render::gl::LINEAR as i32);
         render::gl::TexParameteri(render::gl::TEXTURE_2D, render::gl::TEXTURE_MAG_FILTER, render::gl::LINEAR as i32);
 
@@ -159,6 +158,7 @@ fn main() {
 
         paths.push("src/assets/floor_stone_bricks_1.png".to_owned());
         paths.push("src/assets/floor_stone_1.png".to_owned());
+        paths.push("src/assets/floor_stone_1_oldtest.png".to_owned());
         texture_ids = render::load_textures(paths);
 
 
@@ -174,14 +174,17 @@ fn main() {
 
     // Define Testlight
     let colours: [f32; 6] = [1.0, 0.0, 0.0, 0.0, 0.0, 1.0 ];
-    let positions: [f32; 4] = [0.3, 0.3, 0.7, 0.7];
-    let radii: [f32;2] = [0.4, 0.4];
-    let brightnesses: [f32;2] = [1.0, 1.0];
+    let positions: [f32; 4] = [0.4, 0.4, 0.6, 0.6];
+    let radii: [f32;2] = [0.6, 0.6];
+    let brightnesses: [f32;2] = [2.0, 2.0];
     let light_count: i32 = colours.len() as i32 /3;
 
     // Time Trackers
     let mut time: f64 = 0.0;
     let mut clock : object::Clock = object::Clock::new();
+
+    // Player 
+    let mut player = object::Player::new(object::Vec2::new(0.0, 0.0), object::Vec2::new(0.1, 0.1));
 
 
     // Texture rendering handler
@@ -199,9 +202,10 @@ fn main() {
         let dt = clock.update();
         time += dt;
 
+        player.handle_keyboard_inputs(&event_pump);
 
 
-        let perspective = [time.cos() as f32 / 3.0, time.sin() as f32 / 3.0];
+        let perspective = player.pos.to_array();
 
         // Handle Events
         for event in event_pump.poll_iter() {
@@ -271,8 +275,9 @@ fn main() {
             // Clear and Add Tiledata to renderer
             TextureRenderer.clear();
             for tile in &tiles{
-                TextureRenderer.targets.push(tile.get_drawdata(resolution));
+                TextureRenderer.targets.push(tile.get_drawdata());
             }
+            TextureRenderer.targets.push(player.get_drawdata());
 
             TextureRenderer.perspective = perspective;
 

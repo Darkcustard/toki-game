@@ -17,10 +17,18 @@ pub fn create_window( sdl_context: Sdl, video_subsys : &VideoSubsystem, title: &
 
 }
 
-pub fn load_shader( shader_name : String ) -> String {
 
-    let shaderfile = std::fs::read_to_string("src/shader/".to_owned()+&shader_name+".vert").expect("Failed to read vertex shader.");
-    shaderfile
+
+pub unsafe fn init_vbo_array() -> [u32;4]{
+    
+    let mut vbos: [u32;4] = [0,0,0,0];
+    gl::GenBuffers(4, vbos.as_mut_ptr());
+    gl::BindBuffer(gl::ARRAY_BUFFER, vbos[0]);
+
+    vbos
+    
+    
+
 }
 
 pub unsafe fn init_tex_vertattribs( ) {
@@ -77,16 +85,13 @@ pub unsafe fn init_lightmap_vertattribs ( ) {
 
 }
 
-pub unsafe fn init_vbo_array() -> [u32;4]{
-    
-    let mut vbos: [u32;4] = [0,0,0,0];
-    gl::GenBuffers(4, vbos.as_mut_ptr());
-    gl::BindBuffer(gl::ARRAY_BUFFER, vbos[0]);
 
-    vbos
-    
-    
 
+
+pub fn load_shader( shader_name : String ) -> String {
+
+    let shaderfile = std::fs::read_to_string("src/shader/".to_owned()+&shader_name+".vert").expect("Failed to read vertex shader.");
+    shaderfile
 }
 
 pub unsafe fn create_shader_program( vertex_shader_source : String, fragment_shader_source : String) -> u32 {
@@ -225,6 +230,10 @@ pub unsafe fn create_shader_program( vertex_shader_source : String, fragment_sha
 
 }
 
+
+
+
+
 pub fn load_image_to_buffer( path : String ) -> (Vec<f32>, u32, u32) {
 
 
@@ -284,6 +293,9 @@ pub unsafe fn load_textures( texture_paths : Vec<String> ) -> Vec<u32> {
 
 
 }
+
+
+
 
 pub unsafe fn get_lighting_uniform_locations ( program : u32 ) -> (i32, i32, i32, i32, i32, i32) {
     

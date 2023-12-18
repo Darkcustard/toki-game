@@ -4,6 +4,8 @@
 use colored::Colorize;
 use sdl2::libc::select;
 
+use crate::object::{Light, Vec3, Vec2};
+
 // Locals
 mod render;
 mod object;
@@ -57,10 +59,10 @@ fn main() {
 
     // Naive Tile Test
     let mut tiles: Vec<object::DefaultTile> = Vec::new();
-    let x_count = 20;
-    let y_count = 20;
-    let width = 0.1;
-    let height = 0.1;
+    let x_count = 10;
+    let y_count = 10;
+    let width = 0.3;
+    let height = 0.3;
     let mut tile_number : i32 = 0;
 
     for y in 0..y_count {
@@ -68,7 +70,7 @@ fn main() {
             tiles.push(object::DefaultTile::new(
 
                 0  as u32,
-                object::Vec2::new(-1.0 + width* x as f32, -1.0 + height* y as f32),
+                object::Vec2::new(-2.5 + width* x as f32, -2.5 + height* y as f32),
                 object::Vec2::new(width, height),
                 0.0));
 
@@ -172,12 +174,11 @@ fn main() {
     }
 
 
-    // Define Testlight
-    let colours: [f32; 6] = [1.0, 0.0, 0.0, 0.0, 0.0, 1.0 ];
-    let positions: [f32; 4] = [0.4, 0.4, 0.6, 0.6];
-    let radii: [f32;2] = [0.6, 0.6];
-    let brightnesses: [f32;2] = [2.0, 2.0];
-    let light_count: i32 = colours.len() as i32 /3;
+    let mut lights : Vec<Light> = Vec::new();
+    lights.push(object::Light::new(Vec3::new(1.0, 0.0, 0.0), Vec2::new(0.5, 0.5), 0.8, 1.2));
+    lights.push(object::Light::new(Vec3::new(0.0, 1.0, 0.0), Vec2::new(-1.5, -1.5), 0.7, 1.2));
+    lights.push(object::Light::new(Vec3::new(0.0, 0.0, 1.0), Vec2::new(-1.5, 0.0), 0.7, 1.2));
+
 
     // Time Trackers
     let mut time: f64 = 0.0;
@@ -192,6 +193,7 @@ fn main() {
 
 
 
+
     
     println!("{}","Starting Gameloop...".green().italic());
 
@@ -202,8 +204,11 @@ fn main() {
         let dt = clock.update();
         time += dt;
 
-        player.handle_keyboard_inputs(&event_pump);
+        player.handle_keyboard_inputs(&event_pump, dt as f32);
+        lights[0].pos = player.pos.copy();
 
+        lights[1].radius = 2.0*time.sin().abs() as f32;
+        lights[2].radius = 2.0*time.cos().abs() as f32;
 
         let perspective = player.pos.to_array();
 
@@ -217,6 +222,23 @@ fn main() {
             }
         }
 
+
+        let mut colours : Vec<f32> = Vec::new();
+        let mut positions : Vec<f32> = Vec::new();
+        let mut radii : Vec<f32> = Vec::new();
+        let mut brightnesses : Vec<f32> = Vec::new();
+        
+
+        for light in lights.as_slice() {
+
+            colours.extend(light.color.to_array());
+            positions.extend(light.pos.to_array());
+            radii.push(light.radius);
+            brightnesses.push(light.brightness);
+
+        }
+
+        let mut light_count: i32 = radii.len() as i32;
 
         unsafe { 
 
@@ -245,6 +267,7 @@ fn main() {
             render::gl::Uniform1fv(brightness_pos, light_count, brightnesses.as_ptr());
             render::gl::Uniform2f(perspective_pos, perspective[0], perspective[1]);
             render::gl::Uniform1i(count_pos, light_count);
+
             
 
             // Draw lightmap to frame buffer
@@ -271,18 +294,23 @@ fn main() {
             render::gl::BindFramebuffer(render::gl::FRAMEBUFFER, 0);
             render::gl::ActiveTexture(gl::TEXTURE0);
 
+            // Send Perspective to shader
+            let perspective_pos = gl::GetUniformLocation(tile_shader_program, std::ffi::CString::new("perspective").expect("CString::new failed").as_ptr());
+            render::gl::Uniform2f(perspective_pos, perspective[0], perspective[1]);
+
             
+
             // Clear and Add Tiledata to renderer
             TextureRenderer.clear();
             for tile in &tiles{
                 TextureRenderer.targets.push(tile.get_drawdata());
             }
             TextureRenderer.targets.push(player.get_drawdata());
-
-            TextureRenderer.perspective = perspective;
-
+        
             // Batch draw objects based on textures
-            let texture_groups = TextureRenderer.get_render_data();
+            let texture_groups = TextureRenderer.get_render_data();        
+
+
 
             for texture_group in texture_groups {
 

@@ -20,14 +20,14 @@ void main()
     for (int i = 0; i < light_count; i++ ){
 
         vec3 light_color = normalize(light_colors[i]);
-        vec2 light_position = light_positions[i] - light_perspective/2.0;
+        vec2 light_position = light_positions[i] - light_perspective;
         float light_radius = light_radii[i];
         float light_brightness = light_brightnesses[i];
 
 
         // Calculate Light's contribution to final color
-        float x = gl_FragCoord.x / 1000.0;
-        float y = gl_FragCoord.y / 1000.0;
+        float x = gl_FragCoord.x / 1000.0 * 2 -1;
+        float y = gl_FragCoord.y / 1000.0 * 2 -1;
         coordinates = vec2(x, y);
         float light_dist = distance(light_position, coordinates);
 

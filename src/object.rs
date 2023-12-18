@@ -4,8 +4,8 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 pub struct Vec2 {
 
-    x : f32,
-    y : f32,
+    pub x : f32,
+    pub y : f32,
 
 }
 
@@ -19,7 +19,35 @@ impl Vec2 {
         [self.x, self.y]
     }
 
+    pub fn copy (&self ) -> Vec2 {
+        Vec2 { x: self.x, y : self.y }
+
+    }
 }
+
+
+
+
+pub struct Vec3 {
+
+    pub x : f32,
+    pub y : f32,
+    pub z : f32,
+
+}
+
+impl Vec3 {
+
+    pub fn new ( x : f32, y : f32, z : f32) -> Vec3 {
+        Vec3 { x:x, y:y, z:z }
+    }
+
+    pub fn to_array(&self) -> [f32;3] {
+        [self.x, self.y, self.z]
+    }
+
+}
+
 
 pub struct Clock {
 
@@ -73,33 +101,13 @@ impl TextureRenderData {
 pub struct TextureRenderer {
 
     pub targets : Vec<TextureRenderData>, 
-    pub perspective : [f32;2],
 
 }
 
 impl TextureRenderer {
 
     pub fn new () -> TextureRenderer {
-        TextureRenderer { targets : Vec::new(), perspective : [0.0, 0.0]}
-    }
-
-    fn get_transformed_vertex_data (&self, vertex_data : [f32;18]) -> [f32;18] {
-
-        let vertex_count = vertex_data.len() / 3;
-        let mut new_vertex_data: [f32;18] = [0.0;18];
-
-        for x in 0..vertex_count {
-
-            let starting_index = x * 3;
-            new_vertex_data[starting_index] = vertex_data[starting_index] - self.perspective[0];
-            new_vertex_data[starting_index + 1] = vertex_data[starting_index + 1] - self.perspective[1];
-            new_vertex_data[starting_index + 2] = vertex_data[starting_index + 2];
-
-        }
-
-        new_vertex_data
-        
-
+        TextureRenderer { targets : Vec::new() }
     }
 
     fn splice_vertex_texture_data( &self, vertex_data : [f32;18], texture_data : [f32;12]) -> Vec<f32>{
@@ -149,7 +157,7 @@ impl TextureRenderer {
 
 
                 if (group_id == id) {
-                    group_data.extend(self.splice_vertex_texture_data(self.get_transformed_vertex_data(target.vertex_data),target.texture_data));
+                    group_data.extend(self.splice_vertex_texture_data(target.vertex_data,target.texture_data));
                     sorted = true;
                 }
 
@@ -160,7 +168,7 @@ impl TextureRenderer {
             if !sorted {
 
                 let mut group_data : Vec<f32> = Vec::new();
-                group_data.extend(self.splice_vertex_texture_data(self.get_transformed_vertex_data(target.vertex_data),target.texture_data));
+                group_data.extend(self.splice_vertex_texture_data(target.vertex_data,target.texture_data));
                 let group_id = target.texture_id;
 
                 data.push((group_id, group_data));
@@ -242,7 +250,7 @@ impl Player {
     }
 
 
-    pub fn handle_keyboard_inputs ( &mut self, event_pump : &super::render::sdl2::EventPump ) {
+    pub fn handle_keyboard_inputs ( &mut self, event_pump : &super::render::sdl2::EventPump , dt : f32 ) {
 
         for code in event_pump.keyboard_state().pressed_scancodes(){
 
@@ -250,10 +258,10 @@ impl Player {
 
             match key.as_str() {
 
-                "w" => {self.pos.y += 0.01},
-                "s" => {self.pos.y -= 0.01},
-                "a" => {self.pos.x -= 0.01},
-                "d" => {self.pos.x += 0.01},
+                "w" => {self.pos.y += dt},
+                "s" => {self.pos.y -= dt},
+                "a" => {self.pos.x -= dt},
+                "d" => {self.pos.x += dt},
                 
                 _ => {},
               }
@@ -265,7 +273,6 @@ impl Player {
 
 
 }
-
 
 
 
@@ -330,3 +337,23 @@ impl DefaultTile {
 
 }
 
+
+
+
+pub struct Light {
+
+    pub color : Vec3,
+    pub pos : Vec2,
+    pub radius : f32,
+    pub brightness : f32,
+
+}
+
+impl Light {
+
+    pub fn new( color : Vec3, pos : Vec2, radius : f32, brightness : f32 ) -> Light {
+        Light { color : color, pos : pos, radius : radius, brightness : brightness }
+    }
+
+
+}

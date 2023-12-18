@@ -59,17 +59,17 @@ fn main() {
 
     // Naive Tile Test
     let mut tiles: Vec<object::DefaultTile> = Vec::new();
-    let x_count = 10;
-    let y_count = 10;
-    let width = 0.3;
-    let height = 0.3;
+    let x_count = 100;
+    let y_count = 100;
+    let width = 0.1;
+    let height = 0.1;
     let mut tile_number : i32 = 0;
 
     for y in 0..y_count {
         for x in 0..x_count{
             tiles.push(object::DefaultTile::new(
 
-                0  as u32,
+                ((y*x) % 2) as u32,
                 object::Vec2::new(-2.5 + width* x as f32, -2.5 + height* y as f32),
                 object::Vec2::new(width, height),
                 0.0));
@@ -176,22 +176,27 @@ fn main() {
 
     let mut lights : Vec<Light> = Vec::new();
     lights.push(object::Light::new(Vec3::new(1.0, 0.0, 0.0), Vec2::new(0.5, 0.5), 0.8, 1.2));
-    lights.push(object::Light::new(Vec3::new(0.0, 1.0, 0.0), Vec2::new(-1.5, -1.5), 0.7, 1.2));
-    lights.push(object::Light::new(Vec3::new(0.0, 0.0, 1.0), Vec2::new(-1.5, 0.0), 0.7, 1.2));
-
+    lights.push(object::Light::new(Vec3::new(0.0, 1.0, 0.0), Vec2::new(1.5, -1.5), 0.7, 1.2));
+    lights.push(object::Light::new(Vec3::new(0.0, 0.0, 1.0), Vec2::new(-1.5, -1.5), 0.7, 1.2));
+    lights.push(object::Light::new(Vec3::new(1.0, 1.0, 1.0), Vec2::new(0.0, -1.0), 1.5, 1.2));
 
     // Time Trackers
     let mut time: f64 = 0.0;
     let mut clock : object::Clock = object::Clock::new();
 
     // Player 
-    let mut player = object::Player::new(object::Vec2::new(0.0, 0.0), object::Vec2::new(0.1, 0.1));
+    let mut player = object::Player::new(object::Vec2::new(0.0, 0.0), object::Vec2::new(0.5, 0.5));
 
 
     // Texture rendering handler
     let mut TextureRenderer = object::TextureRenderer::new();
 
-
+    // Clear and Add Tiledata to renderer
+    TextureRenderer.clear();
+    for tile in &tiles{
+        TextureRenderer.targets.push(tile.get_drawdata());
+    }
+    TextureRenderer.calculate_render_data();
 
 
     
@@ -205,10 +210,7 @@ fn main() {
         time += dt;
 
         player.handle_keyboard_inputs(&event_pump, dt as f32);
-        lights[0].pos = player.pos.copy();
 
-        lights[1].radius = 2.0*time.sin().abs() as f32;
-        lights[2].radius = 2.0*time.cos().abs() as f32;
 
         let perspective = player.pos.to_array();
 
@@ -300,24 +302,13 @@ fn main() {
 
             
 
-            // Clear and Add Tiledata to renderer
-            TextureRenderer.clear();
-            for tile in &tiles{
-                TextureRenderer.targets.push(tile.get_drawdata());
-            }
-            TextureRenderer.targets.push(player.get_drawdata());
-        
-            // Batch draw objects based on textures
-            let texture_groups = TextureRenderer.get_render_data();        
-
-
-
-            for texture_group in texture_groups {
+            // Draw Batch Tiles
+            for texture_group in &TextureRenderer.render_data {
 
                 let (texture_id, vertex_data ) = texture_group;
             
                 // Bind Texture
-                render::gl::BindTexture(gl::TEXTURE_2D, texture_ids[texture_id as usize]);
+                render::gl::BindTexture(gl::TEXTURE_2D, texture_ids[*texture_id as usize]);
                 
                 // Make sure uniforms are set
                 gl::Uniform1i(gl::GetUniformLocation(tile_shader_program, std::ffi::CString::new("tile_texture").expect("CString::new failed").as_ptr()), 0);
@@ -329,6 +320,14 @@ fn main() {
                 // Draw Tiles
                 render::gl::DrawArrays(gl::TRIANGLES, 0, (vertex_data.len()/5) as i32); 
             }
+
+            // Draw Player
+            render::gl::BindTexture(gl::TEXTURE_2D, texture_ids[player.texture_id as usize]);
+            let vertex_data = player.get_drawdata().data;
+            render::gl::BufferData(render::gl::ARRAY_BUFFER,  (vertex_data.len() * std::mem::size_of::<f32>()) as isize, vertex_data.as_ptr() as *const std::ffi::c_void, render::gl::DYNAMIC_DRAW);
+            render::gl::DrawArrays(gl::TRIANGLES, 0, (vertex_data.len()/5) as i32); 
+
+
 
             
 

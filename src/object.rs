@@ -83,15 +83,14 @@ impl Clock{
 pub struct TextureRenderData {
 
     pub texture_id : u32,
-    pub vertex_data : [f32; 18],
-    pub texture_data : [f32; 12],
+    pub data : [f32; 30],
 
 }
 
 impl TextureRenderData {
 
-    pub fn new ( texture_id : u32, vertex_data : [f32; 18], texture_data : [f32;12] ) -> TextureRenderData {
-        TextureRenderData { texture_id: texture_id, vertex_data: vertex_data, texture_data : texture_data }
+    pub fn new ( texture_id : u32, data : [f32; 30] ) -> TextureRenderData {
+        TextureRenderData { texture_id: texture_id, data:data }
     }
 
 
@@ -101,41 +100,18 @@ impl TextureRenderData {
 pub struct TextureRenderer {
 
     pub targets : Vec<TextureRenderData>, 
+    pub render_data : Vec<(u32, Vec<f32>)>,
 
 }
 
 impl TextureRenderer {
 
     pub fn new () -> TextureRenderer {
-        TextureRenderer { targets : Vec::new() }
+        TextureRenderer { targets : Vec::new(), render_data : Vec::new() }
     }
 
-    fn splice_vertex_texture_data( &self, vertex_data : [f32;18], texture_data : [f32;12]) -> Vec<f32>{
 
-        let mut spliced_data : Vec<f32> = Vec::new();
-
-
-        for x in 0..texture_data.len()/2{
-
-            let vertex_index = x*3;
-            let texture_index = x*2;
-
-            // Vertex_data
-            spliced_data.push(vertex_data[vertex_index]);
-            spliced_data.push(vertex_data[vertex_index+1]);
-            spliced_data.push(vertex_data[vertex_index+2]);
-
-            // Texture_data
-            spliced_data.push(texture_data[texture_index]);
-            spliced_data.push(texture_data[texture_index+1]);
-        }
-
-
-
-        spliced_data
-    }
-
-    pub fn get_render_data( &self ) -> Vec<(u32, Vec<f32>)> {
+    pub fn calculate_render_data( &mut self ) {
         
         let mut data : Vec<(u32, Vec<f32>)> = Vec::new();
 
@@ -157,7 +133,7 @@ impl TextureRenderer {
 
 
                 if (group_id == id) {
-                    group_data.extend(self.splice_vertex_texture_data(target.vertex_data,target.texture_data));
+                    group_data.extend(target.data);
                     sorted = true;
                 }
 
@@ -168,7 +144,7 @@ impl TextureRenderer {
             if !sorted {
 
                 let mut group_data : Vec<f32> = Vec::new();
-                group_data.extend(self.splice_vertex_texture_data(target.vertex_data,target.texture_data));
+                group_data.extend(target.data);
                 let group_id = target.texture_id;
 
                 data.push((group_id, group_data));
@@ -179,12 +155,13 @@ impl TextureRenderer {
 
         }
 
-        data
+        self.render_data = data;
 
     }
 
     pub fn clear(&mut self) {
         self.targets = Vec::new();
+        self.render_data = Vec::new();
     }
 
 }
@@ -198,7 +175,7 @@ pub struct Player {
     size : Vec2,
     depth : f32,
 
-    texture_id : u32,
+    pub texture_id : u32,
 
 }
 
@@ -215,33 +192,23 @@ impl Player {
         let br = [self.pos.x + self.size.x / 2.0, self.pos.y - self.size.y / 2.0];
         let tr = [self.pos.x + self.size.x / 2.0, self.pos.y + self.size.y / 2.0];
 
-        let vertex_data: [f32;18] = [
 
-                // Triangle 1
-                bl[0], bl[1], self.depth,
-                tl[0], tl[1], self.depth,
-                br[0], br[1], self.depth,
 
-                // Triangle 2
-                br[0], br[1], self.depth,
-                tl[0], tl[1], self.depth,
-                tr[0], tr[1], self.depth,
+        let raw = [
 
-        ];
+            bl[0], bl[1], self.depth, 0.0, 0.0,
+            tl[0], tl[1], self.depth, 0.0, 1.0,
+            br[0], br[1], self.depth, 1.0, 0.0,
+            br[0], br[1], self.depth, 1.0, 0.0,
+            tl[0], tl[1], self.depth, 0.0, 1.0,
+            tr[0], tr[1], self.depth, 1.0, 1.0,
+            
+            
+            ];
 
-        let texture_data: [f32;12] = [
 
-                0.0, 0.0,
-                0.0, 1.0,
-                1.0, 0.0,
-
-                1.0, 0.0,
-                0.0, 1.0,
-                1.0, 1.0,
-
-        ];
-
-        let data = TextureRenderData::new(self.texture_id, vertex_data, texture_data);
+                
+        let data = TextureRenderData::new(self.texture_id, raw);
         
         data
 
@@ -293,7 +260,6 @@ impl DefaultTile {
         DefaultTile { texture_id : uTextureID, pos : pos, size : size, depth : fDepth }
     }
 
-
     pub fn get_drawdata( &self ) -> TextureRenderData {
 
         let bl = [self.pos.x - self.size.x / 2.0, self.pos.y - self.size.y / 2.0];
@@ -301,33 +267,23 @@ impl DefaultTile {
         let br = [self.pos.x + self.size.x / 2.0, self.pos.y - self.size.y / 2.0];
         let tr = [self.pos.x + self.size.x / 2.0, self.pos.y + self.size.y / 2.0];
 
-        let vertex_data: [f32;18] = [
 
-                // Triangle 1
-                bl[0], bl[1], self.depth,
-                tl[0], tl[1], self.depth,
-                br[0], br[1], self.depth,
 
-                // Triangle 2
-                br[0], br[1], self.depth,
-                tl[0], tl[1], self.depth,
-                tr[0], tr[1], self.depth,
+        let raw = [
 
-        ];
+            bl[0], bl[1], self.depth, 0.0, 0.0,
+            tl[0], tl[1], self.depth, 0.0, 1.0,
+            br[0], br[1], self.depth, 1.0, 0.0,
+            br[0], br[1], self.depth, 1.0, 0.0,
+            tl[0], tl[1], self.depth, 0.0, 1.0,
+            tr[0], tr[1], self.depth, 1.0, 1.0,
+            
+            
+            ];
 
-        let texture_data: [f32;12] = [
 
-                0.0, 0.0,
-                0.0, 1.0,
-                1.0, 0.0,
-
-                1.0, 0.0,
-                0.0, 1.0,
-                1.0, 1.0,
-
-        ];
-
-        let data = TextureRenderData::new(self.texture_id, vertex_data, texture_data);
+                
+        let data = TextureRenderData::new(self.texture_id, raw);
         
         data
 

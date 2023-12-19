@@ -24,6 +24,28 @@ impl Level {
     pub fn new ( size : [u32;2], tile_size : [f32;2] ) -> Level {
         
         let mut tiles : Vec<object::DefaultTile> = Vec::new();
+        let mut walls : Vec<bool> = vec![false;(size[0]*size[1]) as usize];
+
+        // Build Walls
+
+        for i in 0..size[0]*size[1] {
+
+            let col = i % size[0];
+            let row = (i / size[1]);
+
+            // Border Walls
+            if col == 0 || col == size[0] - 1 {
+                walls[i as usize] = true;
+            }
+            else if row == 0 || row == size[1] - 1 {
+                walls[i as usize] = true;
+            }
+
+        }
+
+
+
+
 
         // Tile Texturemap
         let mut octaves : Vec<[u64;2]> = Vec::new();
@@ -37,17 +59,37 @@ impl Level {
             let row = (i / size[1]);
             let texture_value = texture_map.poll(col as f64 / size[0] as f64,row as f64 / size[1] as f64);
             let mut texture_id = 0;
+            let mut solid = false;
+            let mut depth = 1.0;
             
+            // Different Path Textures
             if texture_value <= 0.5 {
                 texture_id = 1
             }
+
+            // Assign Wall Textures
+            if walls[i as usize] {
+                solid = true;
+                depth = 0.0;
+                texture_id = 3;
+
+                // If wall not below Become Below wall
+                if row == 0{
+                    texture_id = 4;
+                }
+                else if !walls[(i-size[0]) as usize]{
+                    texture_id = 4;
+                }
+
+            }
+
 
             tiles.push(object::DefaultTile::new(
                 texture_id,
                 Vec2::new(col as f32*tile_size[0], row as f32*tile_size[1]),
                 Vec2::new(tile_size[0], tile_size[1]),
-                0.0,
-                false,
+                depth,
+                solid,
 
             ))
 

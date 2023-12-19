@@ -143,6 +143,8 @@ fn main() {
         paths.push("src/assets/floor_stone_bricks_1.png".to_owned());
         paths.push("src/assets/floor_stone_1.png".to_owned());
         paths.push("src/assets/floor_stone_1_oldtest.png".to_owned());
+        paths.push("src/assets/wall_stone_1.png".to_owned());
+        paths.push("src/assets/wall_stone_bottom_1.png".to_owned());
         texture_ids = render::load_textures(paths);
 
 

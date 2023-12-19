@@ -11,6 +11,7 @@ mod render;
 mod object;
 mod utility;
 mod perlin_2d;
+mod procedural;
 
 
 //mod perlin_2d;
@@ -53,31 +54,12 @@ fn main() {
 
     println!("{}","Building Shaders...".green().italic());
 
+    // Create a Level
+    let mut default_level = procedural::Level::new([50, 50], [0.1, 0.1]);
 
 
 
-
-    // Naive Tile Test
-    let mut tiles: Vec<object::DefaultTile> = Vec::new();
-    let x_count = 100;
-    let y_count = 100;
-    let width = 0.1;
-    let height = 0.1;
-    let mut tile_number : i32 = 0;
-
-    for y in 0..y_count {
-        for x in 0..x_count{
-            tiles.push(object::DefaultTile::new(
-
-                ((y*x) % 2) as u32,
-                object::Vec2::new(-2.5 + width* x as f32, -2.5 + height* y as f32),
-                object::Vec2::new(width, height),
-                0.0));
-
-            tile_number += 1;
-
-        }
-    }
+   
 
 
 
@@ -193,7 +175,7 @@ fn main() {
 
     // Clear and Add Tiledata to renderer
     TextureRenderer.clear();
-    for tile in &tiles{
+    for tile in &default_level.tiles{
         TextureRenderer.targets.push(tile.get_drawdata());
     }
     TextureRenderer.calculate_render_data();
@@ -225,6 +207,8 @@ fn main() {
             }
         }
 
+
+    
         // Add Light Sources to Vectors
         let mut colours : Vec<f32> = Vec::new();
         let mut positions : Vec<f32> = Vec::new();
@@ -284,8 +268,6 @@ fn main() {
             render::gl::ActiveTexture(gl::TEXTURE1);
             render::gl::BindTexture(gl::TEXTURE_2D, lightmap_texture);
             gl::TexImage2D(gl::TEXTURE_2D, 0, gl::RGBA as i32, resolution[0] as i32, resolution[1] as i32,  0, gl::RGBA, gl::UNSIGNED_BYTE, pixels.as_ptr() as *mut std::ffi::c_void);
-
-
 
 
 

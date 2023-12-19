@@ -251,13 +251,14 @@ pub struct DefaultTile {
     pub pos : Vec2,
     pub size : Vec2,
     depth : f32,
+    solid : bool,
 
 }
 
 impl DefaultTile {
 
-    pub fn new ( uTextureID : u32, pos : Vec2, size : Vec2, fDepth : f32 ) -> DefaultTile {
-        DefaultTile { texture_id : uTextureID, pos : pos, size : size, depth : fDepth }
+    pub fn new ( uTextureID : u32, pos : Vec2, size : Vec2, fDepth : f32, solid : bool ) -> DefaultTile {
+        DefaultTile { texture_id : uTextureID, pos : pos, size : size, depth : fDepth, solid : solid }
     }
 
     pub fn get_drawdata( &self ) -> TextureRenderData {

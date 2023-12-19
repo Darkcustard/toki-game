@@ -175,17 +175,17 @@ fn main() {
 
 
     let mut lights : Vec<Light> = Vec::new();
-    lights.push(object::Light::new(Vec3::new(1.0, 0.0, 0.0), Vec2::new(0.5, 0.5), 0.8, 1.2));
+    lights.push(object::Light::new(Vec3::new(1.0, 1.0, 1.0), Vec2::new(0.5, 0.5), 0.8, 1.2));
     lights.push(object::Light::new(Vec3::new(0.0, 1.0, 0.0), Vec2::new(1.5, -1.5), 0.7, 1.2));
     lights.push(object::Light::new(Vec3::new(0.0, 0.0, 1.0), Vec2::new(-1.5, -1.5), 0.7, 1.2));
-    lights.push(object::Light::new(Vec3::new(1.0, 1.0, 1.0), Vec2::new(0.0, -1.0), 1.5, 1.2));
+    lights.push(object::Light::new(Vec3::new(1.0, 1.0, 1.0), Vec2::new(0.0, -1.0), 1.5, 3.0));
 
     // Time Trackers
     let mut time: f64 = 0.0;
     let mut clock : object::Clock = object::Clock::new();
 
     // Player 
-    let mut player = object::Player::new(object::Vec2::new(0.0, 0.0), object::Vec2::new(0.5, 0.5));
+    let mut player = object::Player::new(object::Vec2::new(0.0, 0.0), object::Vec2::new(0.1, 0.1));
 
 
     // Texture rendering handler
@@ -210,6 +210,7 @@ fn main() {
         time += dt;
 
         player.handle_keyboard_inputs(&event_pump, dt as f32);
+        lights[0].pos = player.pos.copy();
 
 
         let perspective = player.pos.to_array();
@@ -224,7 +225,7 @@ fn main() {
             }
         }
 
-
+        // Add Light Sources to Vectors
         let mut colours : Vec<f32> = Vec::new();
         let mut positions : Vec<f32> = Vec::new();
         let mut radii : Vec<f32> = Vec::new();
@@ -241,6 +242,8 @@ fn main() {
         }
 
         let mut light_count: i32 = radii.len() as i32;
+
+
 
         unsafe { 
 
@@ -314,7 +317,7 @@ fn main() {
                 gl::Uniform1i(gl::GetUniformLocation(tile_shader_program, std::ffi::CString::new("tile_texture").expect("CString::new failed").as_ptr()), 0);
                 gl::Uniform1i(gl::GetUniformLocation(tile_shader_program, std::ffi::CString::new("light_texture").expect("CString::new failed").as_ptr()), 1);
 
-                render::gl::BufferData(render::gl::ARRAY_BUFFER,  (vertex_data.len() * std::mem::size_of::<f32>()) as isize, vertex_data.as_ptr() as *const std::ffi::c_void, render::gl::DYNAMIC_DRAW);
+                render::gl::BufferData(render::gl::ARRAY_BUFFER,  (vertex_data.len() * std::mem::size_of::<f32>()) as isize, vertex_data.as_ptr() as *const std::ffi::c_void, render::gl::STATIC_DRAW);
 
 
                 // Draw Tiles
@@ -326,7 +329,6 @@ fn main() {
             let vertex_data = player.get_drawdata().data;
             render::gl::BufferData(render::gl::ARRAY_BUFFER,  (vertex_data.len() * std::mem::size_of::<f32>()) as isize, vertex_data.as_ptr() as *const std::ffi::c_void, render::gl::DYNAMIC_DRAW);
             render::gl::DrawArrays(gl::TRIANGLES, 0, (vertex_data.len()/5) as i32); 
-
 
 
             

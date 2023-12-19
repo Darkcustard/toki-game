@@ -4,6 +4,7 @@ use crate::object::Vec2;
 use super::perlin_2d as perlin;
 use super::object;
 use rand;
+use rand::Rng;
 
 
 pub struct Level {
@@ -23,10 +24,12 @@ impl Level {
 
     pub fn new ( size : [u32;2], tile_size : [f32;2] ) -> Level {
         
+        let mut rng = rand::thread_rng();
         let mut tiles : Vec<object::DefaultTile> = Vec::new();
         let mut walls : Vec<bool> = vec![false;(size[0]*size[1]) as usize];
+        let mut wall_ruin_coeff = 0.75;
 
-        // Build Walls
+        // Border Walls
 
         for i in 0..size[0]*size[1] {
 
@@ -43,6 +46,41 @@ impl Level {
 
         }
 
+
+        // Ruins
+        for i in 0..rng.gen_range(5..9) {
+
+            let left = rng.gen_range(0..(size[0]-12));
+            let bottom = rng.gen_range(0..(size[1]-12));
+            let width = rng.gen_range(3..12);
+            let height = rng.gen_range(3..12);
+
+            // Horizontal
+            for i in 0..width+1 {
+
+                // Top
+                if rng.gen_bool(wall_ruin_coeff) { walls[(bottom*size[1] + size[1]*height+ left + i) as usize] = true; }
+
+                // Bottom
+                if rng.gen_bool(wall_ruin_coeff) {walls[(bottom*size[1] + left + i) as usize] = true;}
+
+            }
+
+            // Vertical
+            for i in 0..height+1 {
+
+                // Top
+                if rng.gen_bool(wall_ruin_coeff) { walls[(bottom*size[1] + width + left + i*size[1]) as usize] = true; }
+
+                // Bottom
+                if rng.gen_bool(wall_ruin_coeff) { walls[(bottom*size[1] + left + i*size[1]) as usize] = true; }
+
+            }
+
+
+
+
+        }
 
 
 

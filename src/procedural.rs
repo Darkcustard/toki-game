@@ -14,6 +14,7 @@ pub struct Level {
     exit_tile_location : [u32;2],
     size : [u32;2],
     pub tiles : Vec<object::DefaultTile>,
+    pub walls : Vec<f32>,
 
 
 }
@@ -26,7 +27,7 @@ impl Level {
         
         let mut rng = rand::thread_rng();
         let mut tiles : Vec<object::DefaultTile> = Vec::new();
-        let mut walls : Vec<bool> = vec![false;(size[0]*size[1]) as usize];
+        let mut walls : Vec<f32> = vec![0.0;(size[0]*size[1]) as usize];
         let mut wall_ruin_coeff = 0.75;
 
         // Border Walls
@@ -38,10 +39,10 @@ impl Level {
 
             // Border Walls
             if col == 0 || col == size[0] - 1 {
-                walls[i as usize] = true;
+                walls[i as usize] = 1.0;
             }
             else if row == 0 || row == size[1] - 1 {
-                walls[i as usize] = true;
+                walls[i as usize] = 1.0;
             }
 
         }
@@ -59,10 +60,10 @@ impl Level {
             for i in 0..width+1 {
 
                 // Top
-                if rng.gen_bool(wall_ruin_coeff) { walls[(bottom*size[1] + size[1]*height+ left + i) as usize] = true; }
+                if rng.gen_bool(wall_ruin_coeff) { walls[(bottom*size[1] + size[1]*height+ left + i) as usize] = 1.0; }
 
                 // Bottom
-                if rng.gen_bool(wall_ruin_coeff) {walls[(bottom*size[1] + left + i) as usize] = true;}
+                if rng.gen_bool(wall_ruin_coeff) {walls[(bottom*size[1] + left + i) as usize] = 1.0;}
 
             }
 
@@ -70,10 +71,10 @@ impl Level {
             for i in 0..height+1 {
 
                 // Top
-                if rng.gen_bool(wall_ruin_coeff) { walls[(bottom*size[1] + width + left + i*size[1]) as usize] = true; }
+                if rng.gen_bool(wall_ruin_coeff) { walls[(bottom*size[1] + width + left + i*size[1]) as usize] = 1.0; }
 
                 // Bottom
-                if rng.gen_bool(wall_ruin_coeff) { walls[(bottom*size[1] + left + i*size[1]) as usize] = true; }
+                if rng.gen_bool(wall_ruin_coeff) { walls[(bottom*size[1] + left + i*size[1]) as usize] = 1.0; }
 
             }
 
@@ -106,7 +107,7 @@ impl Level {
             }
 
             // Assign Wall Textures
-            if walls[i as usize] {
+            if walls[i as usize] == 1.0 {
                 solid = true;
                 depth = 0.0;
                 texture_id = 3;
@@ -115,7 +116,7 @@ impl Level {
                 if row == 0{
                     texture_id = 4;
                 }
-                else if !walls[(i-size[0]) as usize]{
+                else if !(walls[(i-size[0]) as usize] == 1.0){
                     texture_id = 4;
                 }
 
@@ -135,7 +136,7 @@ impl Level {
         }
 
 
-        Level { key_found : false, exit_tile_location : [0, size[1]-1], size : size, tiles : tiles }
+        Level { key_found : false, exit_tile_location : [0, size[1]-1], size : size, tiles : tiles, walls:walls }
 
     }
 

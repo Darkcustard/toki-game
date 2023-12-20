@@ -297,7 +297,7 @@ pub unsafe fn load_textures( texture_paths : Vec<String> ) -> Vec<u32> {
 
 
 
-pub unsafe fn get_lighting_uniform_locations ( program : u32 ) -> (i32, i32, i32, i32, i32, i32) {
+pub unsafe fn get_lighting_uniform_locations ( program : u32 ) -> (i32, i32, i32, i32, i32, i32, i32) {
     
     let color = gl::GetUniformLocation(program, std::ffi::CString::new("light_colors").expect("CString::new failed").as_ptr());
     let position = gl::GetUniformLocation(program, std::ffi::CString::new("light_positions").expect("CString::new failed").as_ptr());
@@ -305,8 +305,8 @@ pub unsafe fn get_lighting_uniform_locations ( program : u32 ) -> (i32, i32, i32
     let brightness = gl::GetUniformLocation(program, std::ffi::CString::new("light_brightnesses").expect("CString::new failed").as_ptr());
     let count = gl::GetUniformLocation(program, std::ffi::CString::new("light_count").expect("CString::new failed").as_ptr());
     let perspective = gl::GetUniformLocation(program, std::ffi::CString::new("light_perspective").expect("CString::new failed").as_ptr());
+    let walls = gl::GetUniformLocation(program, std::ffi::CString::new("wall_positions").expect("CString::new failed").as_ptr());
 
-
-    (color, position, radius, brightness, count, perspective)
+    (color, position, radius, brightness, count, perspective, walls)
 
 }

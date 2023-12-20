@@ -55,7 +55,7 @@ fn main() {
     println!("{}","Building Shaders...".green().italic());
 
     // Create a Level
-    let mut default_level = procedural::Level::new([50, 50], [0.1, 0.1]);
+    let mut current_level = procedural::Level::new([50, 50], [0.1, 0.1]);
 
 
 
@@ -166,7 +166,7 @@ fn main() {
     let mut clock : object::Clock = object::Clock::new();
 
     // Player 
-    let mut player = object::Player::new(object::Vec2::new(0.0, 0.0), object::Vec2::new(0.1, 0.1));
+    let mut player = object::Player::new(object::Vec2::new(1.0, 1.0), object::Vec2::new(0.1, 0.1));
 
 
     // Texture rendering handler
@@ -174,7 +174,7 @@ fn main() {
 
     // Clear and Add Tiledata to renderer
     TextureRenderer.clear();
-    for tile in &default_level.tiles{
+    for tile in &current_level.tiles{
         TextureRenderer.targets.push(tile.get_drawdata());
     }
     TextureRenderer.calculate_render_data();
@@ -245,7 +245,7 @@ fn main() {
             render::gl::BindFramebuffer(render::gl::FRAMEBUFFER, lightmap_framebuffer);
 
             // get Light uniform locations
-            let (color_pos, position_pos, radius_pos, brightness_pos, count_pos, perspective_pos) = render::get_lighting_uniform_locations(lightmap_shader_program);
+            let (color_pos, position_pos, radius_pos, brightness_pos, count_pos, perspective_pos, wall_position_pos) = render::get_lighting_uniform_locations(lightmap_shader_program);
             
 
             // Send Current Light data to shaders
@@ -255,8 +255,7 @@ fn main() {
             render::gl::Uniform1fv(brightness_pos, light_count, brightnesses.as_ptr());
             render::gl::Uniform2f(perspective_pos, perspective[0], perspective[1]);
             render::gl::Uniform1i(count_pos, light_count);
-
-            
+            render::gl::Uniform1fv(wall_position_pos, current_level.walls.len() as i32, current_level.walls.as_ptr());
 
             // Draw lightmap to frame buffer
             render::gl::DrawArrays(gl::TRIANGLE_STRIP, 0, 4);

@@ -6,6 +6,7 @@ uniform float light_radii[100];
 uniform float light_brightnesses[100];
 uniform int light_count;
 uniform vec2 light_perspective;
+uniform bool wall_positions;
 
 out vec4 FragColor; 
 

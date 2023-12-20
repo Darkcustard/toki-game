@@ -159,10 +159,7 @@ fn main() {
 
 
     let mut lights : Vec<Light> = Vec::new();
-    lights.push(object::Light::new(Vec3::new(1.0, 1.0, 1.0), Vec2::new(0.5, 0.5), 0.8, 1.2));
-    lights.push(object::Light::new(Vec3::new(0.0, 1.0, 0.0), Vec2::new(1.5, -1.5), 0.7, 1.2));
-    lights.push(object::Light::new(Vec3::new(0.0, 0.0, 1.0), Vec2::new(-1.5, -1.5), 0.7, 1.2));
-    lights.push(object::Light::new(Vec3::new(1.0, 1.0, 1.0), Vec2::new(0.0, -1.0), 1.5, 3.0));
+    lights.push(object::Light::new(Vec3::new(1.0, 1.0, 1.0), Vec2::new(0.5, 0.5), 0.8, 2.0));
 
     // Time Trackers
     let mut time: f64 = 0.0;

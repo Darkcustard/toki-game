@@ -12,6 +12,7 @@ mod object;
 mod utility;
 mod perlin_2d;
 mod procedural;
+use rand::{self, RngCore, Rng};
 
 
 //mod perlin_2d;
@@ -159,7 +160,25 @@ fn main() {
 
 
     let mut lights : Vec<Light> = Vec::new();
-    lights.push(object::Light::new(Vec3::new(1.0, 1.0, 1.0), Vec2::new(0.5, 0.5), 0.8, 2.0));
+    let mut rng = rand::thread_rng();
+    
+    for i in 0..rng.gen_range(5..10){
+
+        let r = rng.gen::<f32>();
+        let g = rng.gen::<f32>();
+        let b = rng.gen::<f32>();
+
+        let x = rng.gen::<f32>() * 5.0;
+        let y = rng.gen::<f32>() * 5.0;
+
+        let r = rng.gen::<f32>();
+        let br = rng.gen::<f32>() ;
+
+
+        lights.push(object::Light::new(Vec3::new(r, g, b), Vec2::new(x, y), r, br));
+
+    }
+
 
     // Time Trackers
     let mut time: f64 = 0.0;
@@ -169,7 +188,7 @@ fn main() {
     let mut player = object::Player::new(object::Vec2::new(1.0, 1.0), object::Vec2::new(0.1, 0.1));
 
 
-    // Texture rendering handler
+    // Batch Texture rendering handler
     let mut TextureRenderer = object::TextureRenderer::new();
 
     // Clear and Add Tiledata to renderer

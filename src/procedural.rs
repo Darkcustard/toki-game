@@ -5,6 +5,7 @@ use super::perlin_2d as perlin;
 use super::object;
 use rand;
 use rand::Rng;
+use super::utility;
 
 
 pub struct Level {
@@ -15,6 +16,9 @@ pub struct Level {
     size : [u32;2],
     pub tiles : Vec<object::DefaultTile>,
     pub walls : Vec<f32>,
+
+    pub wall_edge_pool : Vec<object::Edge>,
+    pub wall_vertex_pool : Vec<object::Vec2>,
 
 
 }
@@ -136,10 +140,9 @@ impl Level {
         }
 
 
-        Level { key_found : false, exit_tile_location : [0, size[1]-1], size : size, tiles : tiles, walls:walls }
+        Level { key_found : false, exit_tile_location : [0, size[1]-1], size : size, tiles : tiles, walls:walls, wall_edge_pool : Vec::new(), wall_vertex_pool : Vec::new() }
 
     }
-
 
 
 

@@ -23,8 +23,28 @@ impl Vec2 {
         Vec2 { x: self.x, y : self.y }
 
     }
+
+    pub fn plus (&self, additive : Vec2 ) -> Vec2 {
+        Vec2::new(self.x + additive.x, self.y + additive.y)
+    }
 }
 
+pub struct Edge {
+
+    pub start : Vec2,
+    pub end : Vec2,
+
+}
+
+impl Edge {
+
+    pub fn new ( start : Vec2, end : Vec2 ) -> Edge {
+        Edge { start : start, end : end }
+    }
+
+
+
+}
 
 
 
@@ -225,10 +245,10 @@ impl Player {
 
             match key.as_str() {
 
-                "w" => {self.pos.y += dt},
-                "s" => {self.pos.y -= dt},
-                "a" => {self.pos.x -= dt},
-                "d" => {self.pos.x += dt},
+                "w" => {self.pos.y += dt*0.5},
+                "s" => {self.pos.y -= dt*0.5},
+                "a" => {self.pos.x -= dt*0.5},
+                "d" => {self.pos.x += dt*0.5},
                 
                 _ => {},
               }
@@ -247,18 +267,42 @@ impl Player {
 pub struct DefaultTile {
 
     texture_id : u32,
-    
+
     pub pos : Vec2,
     pub size : Vec2,
+
     depth : f32,
     solid : bool,
+
+    pub edge_ids : [u32;4],
+    pub vertices : [Vec2;4],
+    pub edges : [Edge;4],
+
 
 }
 
 impl DefaultTile {
 
     pub fn new ( uTextureID : u32, pos : Vec2, size : Vec2, fDepth : f32, solid : bool ) -> DefaultTile {
-        DefaultTile { texture_id : uTextureID, pos : pos, size : size, depth : fDepth, solid : solid }
+
+        let edge_ids : [u32;4] = [0,0,0,0];
+
+        let tl = pos.copy();
+        let tr = pos.plus(Vec2::new(size.x, 0.0));
+        let br = pos.plus(size.copy());
+        let bl = pos.plus(Vec2::new(0.0, size.y));
+
+        let vertices : [Vec2;4] = [tl.copy(), tr.copy(), br.copy(), bl.copy()];
+        
+        let top = Edge::new(tl.copy(), tr.copy());
+        let right = Edge::new(tr.copy(), br.copy());
+        let bottom = Edge::new(bl.copy(), br.copy());
+        let left = Edge::new(tl.copy(), bl.copy());
+
+        let edges : [Edge;4] = [top, right, bottom, left];
+
+
+        DefaultTile { texture_id : uTextureID, pos : pos, size : size, depth : fDepth, solid : solid, edge_ids : edge_ids, vertices : vertices, edges : edges }
     }
 
     pub fn get_drawdata( &self ) -> TextureRenderData {

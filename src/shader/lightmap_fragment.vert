@@ -13,12 +13,11 @@ out vec4 FragColor;
 vec2 coordinates;
 vec4 final_color;
 
-float ray_step_size;
 
 void main()
 {
 
-    ray_step_size = 0.005;
+
     final_color = vec4(0.0);
 
     // For each Light
@@ -39,47 +38,10 @@ void main()
 
         // If light close enought to illuminate pixel...
         if (light_dist <= light_radius) {
-            
-            // Check if ray intersects with wall
-            vec2 ray_pos = light_positions[i];
-            vec2 direction = normalize(coordinates + light_perspective - light_positions[i]);
-            bool obstructed = false;
-
-
-            while ( distance(ray_pos, coordinates + light_perspective) >= ray_step_size ) {
-
-                // Convert ray_pos to index
-                int col = int(floor((ray_pos.x + 0.05) / 0.1));
-                int row = int(floor((ray_pos.y + 0.05) / 0.1));
-                int index = row * 50 + col;
-
-                // Check
-                if (wall_positions[index] == 1.0) {
-                    obstructed = true;
-                }
-
-                // Step
-                ray_pos += direction * ray_step_size;
-
-
-            }
 
             float brightness = max(0.0, (light_radius - light_dist) / light_radius) * light_brightness;
-            vec3 color = brightness * light_color;
-
-            if (!obstructed) {
-            
-                
-                final_color += vec4(color,0.0);
-
-            }
-            else {
-
-                    final_color += vec4(color,0.0) * 0.5;
-
-            }
-
-
+            vec3 color = brightness * light_color;    
+            final_color += vec4(color,0.0);
 
 
         }

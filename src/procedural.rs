@@ -13,7 +13,7 @@ pub struct Level {
     key_found : bool,
 
     exit_tile_location : [u32;2],
-    size : [u32;2],
+    pub size : [u32;2],
     pub tiles : Vec<object::DefaultTile>,
     pub walls : Vec<f32>,
 
@@ -39,7 +39,7 @@ impl Level {
         for i in 0..size[0]*size[1] {
 
             let col = i % size[0];
-            let row = (i / size[1]);
+            let row = (i / size[0]);
 
             // Border Walls
             if col == 0 || col == size[0] - 1 {
@@ -99,7 +99,7 @@ impl Level {
         for i in 0..size[0]*size[1] {
 
             let col = i % size[0];
-            let row = (i / size[1]);
+            let row = (i / size[0]);
             let texture_value = texture_map.poll(col as f64 / size[0] as f64,row as f64 / size[1] as f64);
             let mut texture_id = 0;
             let mut solid = false;
@@ -126,7 +126,6 @@ impl Level {
 
             }
 
-
             tiles.push(object::DefaultTile::new(
                 texture_id,
                 Vec2::new(col as f32*tile_size[0], row as f32*tile_size[1]),
@@ -143,6 +142,62 @@ impl Level {
         Level { key_found : false, exit_tile_location : [0, size[1]-1], size : size, tiles : tiles, walls:walls, wall_edge_pool : Vec::new(), wall_vertex_pool : Vec::new() }
 
     }
+
+
+    pub fn tiles_find_active_edges(&mut self) {
+
+        for i in 0..self.tiles.len() {
+
+            if self.tiles[i].solid {
+
+                // Check Up
+                if (self.size[0]-1)*self.size[1] > i as u32{
+
+                    if !self.tiles[i+self.size[0] as usize].solid{
+                        self.tiles[i].active_edges[0] = true
+                    }
+
+                }
+
+                // Check Down
+                if i as u32 > self.size[0]-1 {
+
+                    if !self.tiles[i-self.size[0] as usize].solid{
+                        self.tiles[i].active_edges[2] = true
+                    }
+
+                }
+
+                // Check Right
+                if i as u32 % self.size[0] < self.size[0]-1{
+
+                    if !self.tiles[i+1].solid{
+                        self.tiles[i].active_edges[1] = true
+                    }
+
+                }
+
+                // Check Left
+                if i as u32 % self.size[0] > 0{
+
+                    if !self.tiles[i-1].solid{
+                        self.tiles[i].active_edges[3] = true
+                    }
+                }
+
+            }
+
+
+        }
+
+    }
+
+
+    pub fn form_polygon_edges_from_grid(&mut self) {
+
+        
+    }
+
 
 
 

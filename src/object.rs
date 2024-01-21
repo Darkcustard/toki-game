@@ -272,8 +272,9 @@ pub struct DefaultTile {
     pub size : Vec2,
 
     depth : f32,
-    solid : bool,
+    pub solid : bool,
 
+    pub active_edges : [bool;4],
     pub edge_ids : [u32;4],
     pub vertices : [Vec2;4],
     pub edges : [Edge;4],
@@ -302,7 +303,7 @@ impl DefaultTile {
         let edges : [Edge;4] = [top, right, bottom, left];
 
 
-        DefaultTile { texture_id : uTextureID, pos : pos, size : size, depth : fDepth, solid : solid, edge_ids : edge_ids, vertices : vertices, edges : edges }
+        DefaultTile { texture_id : uTextureID, pos : pos, size : size, depth : fDepth, solid : solid, edge_ids : edge_ids, vertices : vertices, edges : edges, active_edges : [false, false, false, false] }
     }
 
     pub fn get_drawdata( &self ) -> TextureRenderData {

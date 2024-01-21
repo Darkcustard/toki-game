@@ -1,5 +1,7 @@
 
 
+use std::thread::current;
+
 // Libs
 use colored::Colorize;
 use sdl2::libc::select;
@@ -57,8 +59,15 @@ fn main() {
 
     // Create a Level
     let mut current_level = procedural::Level::new([50, 50], [0.1, 0.1]);
+    current_level.tiles_find_active_edges();
 
+    for tile in &current_level.tiles{
 
+        if tile.solid{
+            println!(" top : {}  right : {}  down : {}  left : {} X {} Y {} ", tile.active_edges[0], tile.active_edges[1], tile.active_edges[2], tile.active_edges[3], tile.pos.x, tile.pos.y)
+        }
+    }
+    
 
    
 

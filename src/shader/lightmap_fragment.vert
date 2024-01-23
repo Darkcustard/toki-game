@@ -36,7 +36,7 @@ void main()
         float light_dist = distance(light_position, coordinates);
 
 
-        // If light close enought to illuminate pixel...
+        // If light close enough to illuminate pixel...
         if (light_dist <= light_radius) {
 
             float brightness = max(0.0, (light_radius - light_dist) / light_radius) * light_brightness;

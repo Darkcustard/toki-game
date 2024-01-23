@@ -24,10 +24,22 @@ impl Vec2 {
 
     }
 
-    pub fn plus (&self, additive : Vec2 ) -> Vec2 {
+    pub fn plus (&self, additive : &Vec2 ) -> Vec2 {
         Vec2::new(self.x + additive.x, self.y + additive.y)
     }
+
+
+
 }
+
+impl PartialEq for Vec2 {
+    fn eq(&self, other: &Self) -> bool {
+        self.x == other.x && self.y == other.y
+    }
+}
+
+
+
 
 pub struct Edge {
 
@@ -40,6 +52,10 @@ impl Edge {
 
     pub fn new ( start : Vec2, end : Vec2 ) -> Edge {
         Edge { start : start, end : end }
+    }
+
+    pub fn copy( &self ) -> Edge {
+        Edge { start : self.start.copy(), end : self.end.copy() }
     }
 
 
@@ -266,7 +282,7 @@ impl Player {
 
 pub struct DefaultTile {
 
-    texture_id : u32,
+    pub texture_id : u32,
 
     pub pos : Vec2,
     pub size : Vec2,
@@ -289,16 +305,16 @@ impl DefaultTile {
         let edge_ids : [u32;4] = [0,0,0,0];
 
         let tl = pos.copy();
-        let tr = pos.plus(Vec2::new(size.x, 0.0));
-        let br = pos.plus(size.copy());
-        let bl = pos.plus(Vec2::new(0.0, size.y));
+        let tr = pos.plus(&Vec2::new(size.x, 0.0));
+        let br = pos.plus(&size);
+        let bl = pos.plus(&Vec2::new(0.0, size.y));
 
         let vertices : [Vec2;4] = [tl.copy(), tr.copy(), br.copy(), bl.copy()];
         
         let top = Edge::new(tl.copy(), tr.copy());
-        let right = Edge::new(tr.copy(), br.copy());
+        let right = Edge::new(br.copy(), tr.copy());
         let bottom = Edge::new(bl.copy(), br.copy());
-        let left = Edge::new(tl.copy(), bl.copy());
+        let left = Edge::new(bl.copy(), tl.copy());
 
         let edges : [Edge;4] = [top, right, bottom, left];
 

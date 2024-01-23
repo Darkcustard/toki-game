@@ -87,9 +87,6 @@ impl Level {
 
         }
 
-
-
-
         // Tile Texturemap
         let mut octaves : Vec<[u64;2]> = Vec::new();
         octaves.push([10,10]);
@@ -143,7 +140,6 @@ impl Level {
 
     }
 
-
     pub fn tiles_find_active_edges(&mut self) {
 
         for i in 0..self.tiles.len() {
@@ -151,7 +147,7 @@ impl Level {
             if self.tiles[i].solid {
 
                 // Check Up
-                if (self.size[0]-1)*self.size[1] > i as u32{
+                if (self.size[0])*(self.size[1]-1) > i as u32{
 
                     if !self.tiles[i+self.size[0] as usize].solid{
                         self.tiles[i].active_edges[0] = true
@@ -192,14 +188,172 @@ impl Level {
 
     }
 
-
     pub fn form_polygon_edges_from_grid(&mut self) {
 
+        self.wall_edge_pool = Vec::new();
         
+        let mut edge_id: u32 = 0;
+
+        for i in 0..self.tiles.len(){
+
+            if self.tiles[i].solid{
+
+                // Top Edge
+                if self.tiles[i].active_edges[0] {
+                    
+                    if i % self.size[0] as usize > 0{
+
+                        if self.tiles[i-1].active_edges[0] {
+                            
+                            // Extend Edge
+                            self.wall_edge_pool[self.tiles[i-1].edge_ids[0] as usize].end = self.tiles[i].edges[0].end.copy();
+                            self.tiles[i].edge_ids[0] = self.tiles[i-1].edge_ids[0];
+
+                        }
+
+                        else{
+
+                            // Create New Edge for edge pool
+                            self.wall_edge_pool.push(self.tiles[i].edges[0].copy());
+                            self.tiles[i].edge_ids[0] = edge_id;
+                            edge_id += 1;
+
+                        }
+
+                    }
+                    else{
+
+                        // Create New Edge for edge pool
+                        self.wall_edge_pool.push(self.tiles[i].edges[0].copy());
+                        self.tiles[i].edge_ids[0] = edge_id;
+                        edge_id += 1;
+
+                    }
+                }
+
+                // Bottom Edge
+                if self.tiles[i].active_edges[2] {
+
+                    if i % self.size[0] as usize > 0{
+
+                        if self.tiles[i-1].active_edges[2] {
+                            
+                            // Extend Edge
+                            self.wall_edge_pool[self.tiles[i-1].edge_ids[2] as usize].end = self.tiles[i].edges[2].end.copy();
+                            self.tiles[i].edge_ids[2] = self.tiles[i-1].edge_ids[2];
+
+                        }
+
+                        else{
+
+                            // Create New Edge for edge pool
+                            self.wall_edge_pool.push(self.tiles[i].edges[2].copy());
+                            self.tiles[i].edge_ids[2] = edge_id;
+                            edge_id += 1;
+
+                        }
+
+                    }
+                    else{
+
+                        // Create New Edge for edge pool
+                        self.wall_edge_pool.push(self.tiles[i].edges[2].copy());
+                        self.tiles[i].edge_ids[2] = edge_id;
+                        edge_id += 1;
+
+                    }
+
+                }
+
+                // Left Edge
+                if self.tiles[i].active_edges[3] {
+
+                    if self.size[0] < i as u32{
+
+                        if self.tiles[i-self.size[0] as usize].active_edges[3] {
+                            
+                            // Extend Edge
+                            self.wall_edge_pool[self.tiles[i-self.size[0] as usize].edge_ids[3] as usize].end = self.tiles[i].edges[3].end.copy();
+                            self.tiles[i].edge_ids[3] = self.tiles[i-self.size[0] as usize].edge_ids[3];
+
+                        }
+
+                        else{
+
+                            // Create New Edge for edge pool
+                            self.wall_edge_pool.push(self.tiles[i].edges[3].copy());
+                            self.tiles[i].edge_ids[3] = edge_id;
+                            edge_id += 1;
+
+                        }
+
+                    }
+                    else{
+
+                        // Create New Edge for edge pool
+                        self.wall_edge_pool.push(self.tiles[i].edges[3].copy());
+                        self.tiles[i].edge_ids[3] = edge_id;
+                        edge_id += 1;
+
+                    }
+                }
+
+
+
+                // Right Edge
+
+                
+                if self.tiles[i].active_edges[1] {
+
+                    if self.size[0] < i as u32{
+
+                        if self.tiles[i-self.size[0] as usize].active_edges[1] {
+                            
+                            // Extend Edge
+                            self.wall_edge_pool[self.tiles[i-self.size[0] as usize].edge_ids[1] as usize].end = self.tiles[i].edges[1].end.copy();
+                            self.tiles[i].edge_ids[1] = self.tiles[i-self.size[0] as usize].edge_ids[1];
+
+                        }
+
+                        else{
+
+                            // Create New Edge for edge pool
+                            self.wall_edge_pool.push(self.tiles[i].edges[1].copy());
+                            self.tiles[i].edge_ids[1] = edge_id;
+                            edge_id += 1;
+
+                        }
+
+                    }
+                    else{
+
+                        // Create New Edge for edge pool
+                        self.wall_edge_pool.push(self.tiles[i].edges[1].copy());
+                        self.tiles[i].edge_ids[1] = edge_id;
+                        edge_id += 1;
+
+                    }
+                }
+
+
+            }
+        }
     }
 
+    pub fn calculate_polygon_vertices(&mut self) {
+
+        self.wall_vertex_pool = Vec::new();
+        
+        for edge in &self.wall_edge_pool{
+
+            if !self.wall_vertex_pool.contains(&edge.start) { self.wall_vertex_pool.push( edge.start.copy()) }
+            if !self.wall_vertex_pool.contains(&edge.end) { self.wall_vertex_pool.push( edge.end.copy()) }
+
+        }
+        
 
 
 
+    }
 
 }

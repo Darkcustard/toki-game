@@ -1,10 +1,7 @@
 
 
-use std::thread::current;
-
 // Libs
 use colored::Colorize;
-use sdl2::libc::select;
 
 use crate::object::{Light, Vec3, Vec2};
 
@@ -14,7 +11,7 @@ mod object;
 mod utility;
 mod perlin_2d;
 mod procedural;
-use rand::{self, RngCore, Rng};
+use rand::{self, Rng};
 
 
 //mod perlin_2d;
@@ -27,7 +24,7 @@ fn main() {
 
 
     // Back end init
-    const resolution: [u32;2] = [1000,1000];
+    const RESOLUTION: [u32;2] = [1000,1000];
 
     println!("{}","Starting SDL context and video subsys...".green().italic());
     let sdl_context = render::sdl2::init().unwrap();
@@ -35,7 +32,7 @@ fn main() {
     let mut event_pump = sdl_context.event_pump().unwrap();
     
     println!("{}","Creating window...".green().italic());
-    let mut window = render::create_window(sdl_context, &video_subsys, "Toki", resolution);
+    let mut window = render::create_window( &video_subsys, "Toki", RESOLUTION);
     let gl_context = window.gl_create_context().unwrap();
 
     println!("{}", "Loading GL...".green().italic());
@@ -59,16 +56,11 @@ fn main() {
 
     // Create a Level
     let mut current_level = procedural::Level::new([50, 50], [0.1, 0.1]);
-    current_level.tiles_find_active_edges();
-
-    for tile in &current_level.tiles{
-
-        if tile.solid{
-            println!(" top : {}  right : {}  down : {}  left : {} X {} Y {} ", tile.active_edges[0], tile.active_edges[1], tile.active_edges[2], tile.active_edges[3], tile.pos.x, tile.pos.y)
-        }
-    }
     
-
+    // Form Edges from level for lighting and collisions.
+    current_level.tiles_find_active_edges();
+    current_level.form_polygon_edges_from_grid();
+    current_level.calculate_polygon_vertices();
    
 
 
@@ -117,7 +109,7 @@ fn main() {
 
         // Init Texture
         render::gl::BindTexture(render::gl::TEXTURE_2D, lightmap_texture);
-        render::gl::TexImage2D(render::gl::TEXTURE_2D, 0, render::gl::RGBA as i32, resolution[0] as i32, resolution[1] as i32, 0, render::gl::RGBA, render::gl::UNSIGNED_BYTE, std::ptr::null());
+        render::gl::TexImage2D(render::gl::TEXTURE_2D, 0, render::gl::RGBA as i32, RESOLUTION[0] as i32, RESOLUTION[1] as i32, 0, render::gl::RGBA, render::gl::UNSIGNED_BYTE, std::ptr::null());
         render::gl::TexParameteri(render::gl::TEXTURE_2D, render::gl::TEXTURE_MIN_FILTER, render::gl::LINEAR as i32);
         render::gl::TexParameteri(render::gl::TEXTURE_2D, render::gl::TEXTURE_MAG_FILTER, render::gl::LINEAR as i32);
 
@@ -169,6 +161,8 @@ fn main() {
 
 
     let mut lights : Vec<Light> = Vec::new();
+
+    lights.push(object::Light::new(Vec3::new(1.0, 1.0, 1.0), Vec2::new(0.0, 0.0), 1.0, 1.5));
     let mut rng = rand::thread_rng();
     
     for i in 0..rng.gen_range(5..10){
@@ -198,14 +192,14 @@ fn main() {
 
 
     // Batch Texture rendering handler
-    let mut TextureRenderer = object::TextureRenderer::new();
+    let mut texture_renderer = object::TextureRenderer::new();
 
     // Clear and Add Tiledata to renderer
-    TextureRenderer.clear();
+    texture_renderer.clear();
     for tile in &current_level.tiles{
-        TextureRenderer.targets.push(tile.get_drawdata());
+        texture_renderer.targets.push(tile.get_drawdata());
     }
-    TextureRenderer.calculate_render_data();
+    texture_renderer.calculate_render_data();
 
 
     
@@ -233,6 +227,9 @@ fn main() {
                 _ => {}                
             }
         }
+
+
+        // Create Visibility Polygon.
 
 
     
@@ -287,13 +284,13 @@ fn main() {
 
             // Draw lightmap to frame buffer
             render::gl::DrawArrays(gl::TRIANGLE_STRIP, 0, 4);
-            let mut pixels : Vec<f32> = vec![0.0; (resolution[0]*resolution[1]) as usize*4];
+            let mut pixels : Vec<f32> = vec![0.0; (RESOLUTION[0]*RESOLUTION[1]) as usize*4];
 
             // Write lightmap framebuffer to texture
-            gl::ReadPixels(0, 0, resolution[0] as i32, resolution[1] as i32, gl::RGBA, gl::UNSIGNED_BYTE, pixels.as_ptr() as *mut std::ffi::c_void );
+            gl::ReadPixels(0, 0, RESOLUTION[0] as i32, RESOLUTION[1] as i32, gl::RGBA, gl::UNSIGNED_BYTE, pixels.as_ptr() as *mut std::ffi::c_void );
             render::gl::ActiveTexture(gl::TEXTURE1);
             render::gl::BindTexture(gl::TEXTURE_2D, lightmap_texture);
-            gl::TexImage2D(gl::TEXTURE_2D, 0, gl::RGBA as i32, resolution[0] as i32, resolution[1] as i32,  0, gl::RGBA, gl::UNSIGNED_BYTE, pixels.as_ptr() as *mut std::ffi::c_void);
+            gl::TexImage2D(gl::TEXTURE_2D, 0, gl::RGBA as i32, RESOLUTION[0] as i32, RESOLUTION[1] as i32,  0, gl::RGBA, gl::UNSIGNED_BYTE, pixels.as_ptr() as *mut std::ffi::c_void);
 
 
 
@@ -314,7 +311,7 @@ fn main() {
             
 
             // Draw Batch Tiles
-            for texture_group in &TextureRenderer.render_data {
+            for texture_group in &texture_renderer.render_data {
 
                 let (texture_id, vertex_data ) = texture_group;
             

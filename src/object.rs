@@ -94,8 +94,40 @@ impl Vec3 {
         Vec3 { x:x, y:y, z:z }
     }
 
+    pub fn copy(&self) -> Vec3{
+        Vec3 {x:self.x, y:self.y, z:self.z}
+    }
+
     pub fn to_array(&self) -> [f32;3] {
         [self.x, self.y, self.z]
+    }
+
+    pub fn mult_f32 (&self, multiplier : f32) -> Vec3 {
+        Vec3::new(self.x*multiplier, self.y*multiplier, self.z*multiplier)
+    }
+
+    pub fn get_magnitude(&self) -> f32{
+        (self.x.powi(2) + self.y.powi(2) + self.z.powi(2)).powf(0.5)
+    }
+
+    pub fn set_magnitude(&mut self, magnitude : f32) {
+
+        let current_magnitude = self.get_magnitude();
+
+        if current_magnitude == 0.0{
+            println!("WARN: setting magnitude of 0,0,0 Vec3...")
+        }
+        else{
+            self.x /= current_magnitude;
+            self.y /= current_magnitude;
+            self.z /= current_magnitude;
+
+            self.x *= magnitude;
+            self.y *= magnitude;
+            self.z *= magnitude;
+
+        }
+
     }
 
 }
@@ -382,15 +414,20 @@ pub struct Light {
 
     pub color : Vec3,
     pub pos : Vec2,
-    pub radius : f32,
-    pub brightness : f32,
+    pub strength : f32,
+    pub penetration : f32,
+    pub light_value : Vec3,
+
 
 }
 
 impl Light {
 
-    pub fn new( color : Vec3, pos : Vec2, radius : f32, brightness : f32 ) -> Light {
-        Light { color : color, pos : pos, radius : radius, brightness : brightness }
+    pub fn new( pos : Vec2, color : Vec3, strength : f32, penetration : f32 ) -> Light {
+
+        let mut light_value = color.copy();
+        light_value.set_magnitude(strength);
+        Light { color : color, pos : pos, strength : strength, light_value : light_value, penetration : penetration }
     }
 
 

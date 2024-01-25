@@ -485,27 +485,30 @@ impl Level {
 
             visibility_polygon_triangles.push(light.pos.x);
             visibility_polygon_triangles.push(light.pos.y);
-            visibility_polygon_triangles.push(light.color.x);
-            visibility_polygon_triangles.push(light.color.y);
-            visibility_polygon_triangles.push(light.color.z);
+            visibility_polygon_triangles.push(light.light_value.x);
+            visibility_polygon_triangles.push(light.light_value.y);
+            visibility_polygon_triangles.push(light.light_value.z);
+            visibility_polygon_triangles.push(light.penetration);
 
             visibility_polygon_triangles.push(vertices[i+1].x);
             visibility_polygon_triangles.push(vertices[i+1].y);
 
             visibility_polygon_triangles.push(light.pos.x);
             visibility_polygon_triangles.push(light.pos.y);
-            visibility_polygon_triangles.push(light.color.x);
-            visibility_polygon_triangles.push(light.color.y);
-            visibility_polygon_triangles.push(light.color.z);
+            visibility_polygon_triangles.push(light.light_value.x);
+            visibility_polygon_triangles.push(light.light_value.y);
+            visibility_polygon_triangles.push(light.light_value.z);
+            visibility_polygon_triangles.push(light.penetration);
 
             visibility_polygon_triangles.push(origin.x);
             visibility_polygon_triangles.push(origin.y);
 
             visibility_polygon_triangles.push(light.pos.x);
             visibility_polygon_triangles.push(light.pos.y);
-            visibility_polygon_triangles.push(light.color.x);
-            visibility_polygon_triangles.push(light.color.y);
-            visibility_polygon_triangles.push(light.color.z);
+            visibility_polygon_triangles.push(light.light_value.x);
+            visibility_polygon_triangles.push(light.light_value.y);
+            visibility_polygon_triangles.push(light.light_value.z);
+            visibility_polygon_triangles.push(light.penetration);
 
         }
 
@@ -514,27 +517,30 @@ impl Level {
 
         visibility_polygon_triangles.push(light.pos.x);
         visibility_polygon_triangles.push(light.pos.y);
-        visibility_polygon_triangles.push(light.color.x);
-        visibility_polygon_triangles.push(light.color.y);
-        visibility_polygon_triangles.push(light.color.z);
+        visibility_polygon_triangles.push(light.light_value.x);
+        visibility_polygon_triangles.push(light.light_value.y);
+        visibility_polygon_triangles.push(light.light_value.z);
+        visibility_polygon_triangles.push(light.penetration);
 
         visibility_polygon_triangles.push(vertices[vertices.len()-1].x);
         visibility_polygon_triangles.push(vertices[vertices.len()-1].y);
 
         visibility_polygon_triangles.push(light.pos.x);
         visibility_polygon_triangles.push(light.pos.y);
-        visibility_polygon_triangles.push(light.color.x);
-        visibility_polygon_triangles.push(light.color.y);
-        visibility_polygon_triangles.push(light.color.z);
+        visibility_polygon_triangles.push(light.light_value.x);
+        visibility_polygon_triangles.push(light.light_value.y);
+        visibility_polygon_triangles.push(light.light_value.z);
+        visibility_polygon_triangles.push(light.penetration);
 
         visibility_polygon_triangles.push(origin.x);
         visibility_polygon_triangles.push(origin.y);       
 
         visibility_polygon_triangles.push(light.pos.x);
         visibility_polygon_triangles.push(light.pos.y);
-        visibility_polygon_triangles.push(light.color.x);
-        visibility_polygon_triangles.push(light.color.y);
-        visibility_polygon_triangles.push(light.color.z);
+        visibility_polygon_triangles.push(light.light_value.x);
+        visibility_polygon_triangles.push(light.light_value.y);
+        visibility_polygon_triangles.push(light.light_value.z);
+        visibility_polygon_triangles.push(light.penetration);
 
 
         

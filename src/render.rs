@@ -72,7 +72,7 @@ pub unsafe fn init_lightmap_vertattribs() {
         2,
         gl::FLOAT,
         gl::FALSE,
-        (7 * std::mem::size_of::<f32>()) as i32,
+        (8 * std::mem::size_of::<f32>()) as i32,
         0 as *const _,
     );
     gl::EnableVertexAttribArray(0);
@@ -83,7 +83,7 @@ pub unsafe fn init_lightmap_vertattribs() {
         2,
         gl::FLOAT,
         gl::FALSE,
-        (7 * std::mem::size_of::<f32>()) as i32,
+        (8 * std::mem::size_of::<f32>()) as i32,
         (2 * std::mem::size_of::<f32>()) as *const _,
     );
     gl::EnableVertexAttribArray(1);
@@ -94,10 +94,22 @@ pub unsafe fn init_lightmap_vertattribs() {
         3,
         gl::FLOAT,
         gl::FALSE,
-        (7 * std::mem::size_of::<f32>()) as i32,
+        (8 * std::mem::size_of::<f32>()) as i32,
         (4 * std::mem::size_of::<f32>()) as *const _,
     );
     gl::EnableVertexAttribArray(2);
+
+    gl::VertexAttribPointer(
+        3,
+        1,
+        gl::FLOAT,
+        gl::FALSE,
+        (8 * std::mem::size_of::<f32>()) as i32,
+        (7 * std::mem::size_of::<f32>()) as *const _,
+    );
+
+    gl::EnableVertexAttribArray(3);
+
 }
 
 

@@ -154,25 +154,12 @@ fn main() {
 
     let mut lights : Vec<Light> = Vec::new();
 
-    lights.push(object::Light::new(Vec3::new(1.0, 0.6, 0.0), Vec2::new(0.0, 0.0), 1.0, 1.5));
+    lights.push(object::Light::new(Vec2::new(0.5, 0.8), Vec3::new(1.0, 0.0, 0.0), 1.0, 1.0));
+    lights.push(object::Light::new(Vec2::new(0.5, 0.8), Vec3::new(0.0, 1.0, 0.0), 1.0, 1.0));
+    lights.push(object::Light::new(Vec2::new(0.5, 0.8), Vec3::new(0.0, 0.0, 1.0), 1.0, 1.0));
+
     let mut rng = rand::thread_rng();
     
-    // for i in 0..rng.gen_range(0..0){
-
-    //     let r = rng.gen::<f32>();
-    //     let g = rng.gen::<f32>();
-    //     let b = rng.gen::<f32>();
-
-    //     let x = rng.gen::<f32>() * 5.0;
-    //     let y = rng.gen::<f32>() * 5.0;
-
-    //     let r = rng.gen::<f32>();
-    //     let br = rng.gen::<f32>() ;
-
-
-    //     lights.push(object::Light::new(Vec3::new(r, g, b), Vec2::new(x, y), r, br));
-
-    // }
 
 
     // Time Trackers
@@ -205,7 +192,14 @@ fn main() {
         time += dt;
 
         player.handle_keyboard_inputs(&event_pump, dt as f32);
-        lights[0].pos = object::Vec2::from_array(&player.get_perspective());
+
+        let third_rev = std::f64::consts::PI*2.0/3.0;
+        let radius = 1.0;
+
+        
+        lights[0].pos = object::Vec2::new((2.5 + (time/2.0-third_rev*0.0).cos()*radius) as f32,(2.5 + (time/2.0-third_rev*0.0).sin()*radius) as f32);
+        lights[1].pos = object::Vec2::new((2.5 + (time/2.0-third_rev*1.0).cos()*radius) as f32,(2.5 + (time/2.0-third_rev*1.0).sin()*radius) as f32);
+        lights[2].pos = object::Vec2::new((2.5 + (time/2.0-third_rev*2.0).cos()*radius) as f32,(2.5 + (time/2.0-third_rev*2.0).sin()*radius) as f32);
 
 
         let perspective = player.get_perspective();
@@ -244,19 +238,24 @@ fn main() {
             let lightmap_perspective_pos = gl::GetUniformLocation(lightmap_shader_program, std::ffi::CString::new("perspective").expect("CString::new failed").as_ptr());
             render::gl::Uniform2f(lightmap_perspective_pos, perspective[0], perspective[1]);
 
+            // Enable blending
+            render::gl::Enable(render::gl::BLEND);
+            render::gl::BlendFunc(render::gl::SRC_ALPHA, render::gl::ONE);
 
 
 
 
+            for light in &lights{
 
+                let light_data: Vec<f32> = current_level.get_visibility_polygon_from_point(light); 
+                render::gl::BufferData(render::gl::ARRAY_BUFFER, (light_data.len() * std::mem::size_of::<f32>()) as isize, light_data.as_ptr().cast(), render::gl::DYNAMIC_DRAW);
+                render::gl::DrawArrays(gl::TRIANGLES, 0, (light_data.len()/8) as i32);
 
+            }
 
-            let mut light_vertices: Vec<f32> = current_level.get_visibility_polygon_from_point(&lights[0]); 
-            render::gl::BufferData(render::gl::ARRAY_BUFFER, (light_vertices.len() * std::mem::size_of::<f32>()) as isize, light_vertices.as_ptr().cast(), render::gl::DYNAMIC_DRAW);
+            render::gl::Disable(render::gl::BLEND);
+
             
-            // Draw lightmap to frame buffer
-            render::gl::DrawArrays(gl::TRIANGLES, 0, (light_vertices.len()/7) as i32);
-            let mut pixels : Vec<f32> = vec![0.0; (RESOLUTION[0]*RESOLUTION[1]) as usize*4];
 
 
 
@@ -268,6 +267,7 @@ fn main() {
 
 
             // Write lightmap framebuffer to texture
+            let mut pixels : Vec<f32> = vec![0.0; (RESOLUTION[0]*RESOLUTION[1]) as usize*4];
             gl::ReadPixels(0, 0, RESOLUTION[0] as i32, RESOLUTION[1] as i32, gl::RGBA, gl::UNSIGNED_BYTE, pixels.as_ptr() as *mut std::ffi::c_void );
             render::gl::ActiveTexture(gl::TEXTURE1);
             render::gl::BindTexture(gl::TEXTURE_2D, lightmap_texture);

@@ -356,4 +356,192 @@ impl Level {
 
     }
 
+    // Assumes atleast one collision is guaranteed...
+    pub fn get_closest_edge_wall_intersection( &self, edge : &object::Edge ) -> utility::IntersectionResult {
+
+        let mut collisions : Vec<object::Vec2> = Vec::new();
+        let mut distances : Vec<f32> = Vec::new();
+
+
+        // Calculate Every collision experienced by segment
+        for wall in &self.wall_edge_pool {
+
+            let collision_result = utility::find_segment_intersection(edge, wall);
+
+            match collision_result {
+
+                // If a collision occurs
+                utility::IntersectionResult::Valid(collision) => {
+
+                    let distance = collision.distance_to(&edge.start);
+                    collisions.push(collision);
+                    distances.push(distance);
+
+                }
+
+                utility::IntersectionResult::Invalid => {}
+
+            }
+        }
+
+        if distances.len() > 0 {
+
+            let mut min_distance = distances[0];
+            let mut min_index = 0;
+            let mut i = 0;
+
+            for distance in distances{
+            
+                if distance < min_distance{
+                    min_index = i;
+                    min_distance = distance; 
+                }
+
+                i += 1;
+
+            }
+
+            utility::IntersectionResult::Valid(collisions[min_index as usize].copy())
+
+        }
+        else{
+
+            utility::IntersectionResult::Invalid
+
+        }
+
+
+
+
+    }
+
+  
+
+
+    
+
+    pub fn get_visibility_polygon_from_point( &self, light : &object::Light ) -> Vec<f32> {
+        
+        // Create segments
+        let mut vertices : Vec<object::Vec2> = Vec::new();
+        let origin = light.pos.copy();
+
+        for vertex in &self.wall_vertex_pool{
+
+            let root_vector = vertex.minus(&origin);
+            let flank_length: f32 = 100.0;
+            let angle = root_vector.y.atan2(root_vector.x);
+            let angle_offset: f32 = 0.00001;
+            let plus = angle + angle_offset;
+            let minus = angle - angle_offset;
+
+            let root_segment = object::Edge::new(origin.copy(), vertex.copy());
+            let plus_segment = object::Edge::new(origin.copy(), Vec2::new(flank_length*plus.cos(), flank_length*plus.sin()).plus(&origin));
+            let minus_segment = object::Edge::new(origin.copy(), Vec2::new(flank_length*minus.cos(), flank_length*minus.sin()).plus(&origin));
+
+            let root_intersection = self.get_closest_edge_wall_intersection(&root_segment);
+            let plus_intersection = self.get_closest_edge_wall_intersection(&plus_segment);
+            let minus_intersection = self.get_closest_edge_wall_intersection(&minus_segment);
+
+            match root_intersection {
+                utility::IntersectionResult::Valid(intersection) => vertices.push(intersection),
+                utility::IntersectionResult::Invalid => {}
+            }
+
+            match plus_intersection {
+                utility::IntersectionResult::Valid(intersection) => vertices.push(intersection),
+                utility::IntersectionResult::Invalid => {}
+            }
+
+            match minus_intersection {
+                utility::IntersectionResult::Valid(intersection) => vertices.push(intersection),
+                utility::IntersectionResult::Invalid => {}
+            }
+
+
+
+
+        }
+
+        fn key(x: &Vec2, origin: &Vec2) -> f32 {
+            let vector = x.minus(origin);
+            vector.y.atan2(vector.x)
+        }
+
+        vertices.sort_by(|a, b| {
+            let key_a = key(a, &origin);
+            let key_b = key(b, &origin);
+            key_a.partial_cmp(&key_b).unwrap_or(std::cmp::Ordering::Equal)
+        });
+
+
+        let mut visibility_polygon_triangles: Vec<f32> = Vec::new();
+
+
+        for i in 0..vertices.len()-1{
+
+            visibility_polygon_triangles.push(vertices[i].x);
+            visibility_polygon_triangles.push(vertices[i].y);
+
+            visibility_polygon_triangles.push(light.pos.x);
+            visibility_polygon_triangles.push(light.pos.y);
+            visibility_polygon_triangles.push(light.color.x);
+            visibility_polygon_triangles.push(light.color.y);
+            visibility_polygon_triangles.push(light.color.z);
+
+            visibility_polygon_triangles.push(vertices[i+1].x);
+            visibility_polygon_triangles.push(vertices[i+1].y);
+
+            visibility_polygon_triangles.push(light.pos.x);
+            visibility_polygon_triangles.push(light.pos.y);
+            visibility_polygon_triangles.push(light.color.x);
+            visibility_polygon_triangles.push(light.color.y);
+            visibility_polygon_triangles.push(light.color.z);
+
+            visibility_polygon_triangles.push(origin.x);
+            visibility_polygon_triangles.push(origin.y);
+
+            visibility_polygon_triangles.push(light.pos.x);
+            visibility_polygon_triangles.push(light.pos.y);
+            visibility_polygon_triangles.push(light.color.x);
+            visibility_polygon_triangles.push(light.color.y);
+            visibility_polygon_triangles.push(light.color.z);
+
+        }
+
+        visibility_polygon_triangles.push(vertices[0].x);
+        visibility_polygon_triangles.push(vertices[0].y);
+
+        visibility_polygon_triangles.push(light.pos.x);
+        visibility_polygon_triangles.push(light.pos.y);
+        visibility_polygon_triangles.push(light.color.x);
+        visibility_polygon_triangles.push(light.color.y);
+        visibility_polygon_triangles.push(light.color.z);
+
+        visibility_polygon_triangles.push(vertices[vertices.len()-1].x);
+        visibility_polygon_triangles.push(vertices[vertices.len()-1].y);
+
+        visibility_polygon_triangles.push(light.pos.x);
+        visibility_polygon_triangles.push(light.pos.y);
+        visibility_polygon_triangles.push(light.color.x);
+        visibility_polygon_triangles.push(light.color.y);
+        visibility_polygon_triangles.push(light.color.z);
+
+        visibility_polygon_triangles.push(origin.x);
+        visibility_polygon_triangles.push(origin.y);       
+
+        visibility_polygon_triangles.push(light.pos.x);
+        visibility_polygon_triangles.push(light.pos.y);
+        visibility_polygon_triangles.push(light.color.x);
+        visibility_polygon_triangles.push(light.color.y);
+        visibility_polygon_triangles.push(light.color.z);
+
+
+        
+
+        visibility_polygon_triangles
+
+
+    }
+
 }

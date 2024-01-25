@@ -28,6 +28,22 @@ impl Vec2 {
         Vec2::new(self.x + additive.x, self.y + additive.y)
     }
 
+    pub fn minus (&self, subtractor : &Vec2 ) -> Vec2 {
+        Vec2::new(self.x - subtractor.x, self.y - subtractor.y)
+    }
+
+    pub fn mult (&self, multiplier : f32) -> Vec2 {
+        Vec2::new(self.x*multiplier, self.y*multiplier)
+    }
+
+    pub fn distance_to(&self, target : &Vec2 ) -> f32 {
+        ((self.x-target.x).powi(2)+(self.y-target.y).powi(2)).sqrt()
+    }
+
+    pub fn from_array( array : &[f32;2]) -> Vec2 {
+        Vec2::new(array[0], array[1])
+    }
+
 
 
 }
@@ -208,7 +224,7 @@ impl TextureRenderer {
 pub struct Player {
 
     pub pos : Vec2,
-    size : Vec2,
+    pub size : Vec2,
     depth : f32,
 
     pub texture_id : u32,
@@ -221,12 +237,16 @@ impl Player {
         Player { pos : pos, size : size, depth : 0.0, texture_id : 2 }
     }
 
+    pub fn get_perspective( &self ) -> [f32;2]{
+        self.pos.plus(&Vec2::new(self.size.x, -self.size.y).mult(0.5)).to_array()
+    }
+
     pub fn get_drawdata( &self ) -> TextureRenderData {
 
-        let bl = [self.pos.x - self.size.x / 2.0, self.pos.y - self.size.y / 2.0];
-        let tl = [self.pos.x - self.size.x / 2.0, self.pos.y + self.size.y / 2.0];
-        let br = [self.pos.x + self.size.x / 2.0, self.pos.y - self.size.y / 2.0];
-        let tr = [self.pos.x + self.size.x / 2.0, self.pos.y + self.size.y / 2.0];
+        let bl = [self.pos.x, self.pos.y - self.size.y];
+        let tl = [self.pos.x, self.pos.y];
+        let br = [self.pos.x + self.size.x, self.pos.y - self.size.y];
+        let tr = [self.pos.x + self.size.x, self.pos.y];
 
 
 
@@ -304,10 +324,10 @@ impl DefaultTile {
 
         let edge_ids : [u32;4] = [0,0,0,0];
 
-        let tl = pos.copy();
-        let tr = pos.plus(&Vec2::new(size.x, 0.0));
-        let br = pos.plus(&size);
-        let bl = pos.plus(&Vec2::new(0.0, size.y));
+        let bl = Vec2::new(pos.x, pos.y - size.y);
+        let tl = Vec2::new(pos.x, pos.y);
+        let br = Vec2::new(pos.x + size.x, pos.y - size.y);
+        let tr = Vec2::new(pos.x + size.x, pos.y);
 
         let vertices : [Vec2;4] = [tl.copy(), tr.copy(), br.copy(), bl.copy()];
         
@@ -324,10 +344,10 @@ impl DefaultTile {
 
     pub fn get_drawdata( &self ) -> TextureRenderData {
 
-        let bl = [self.pos.x - self.size.x / 2.0, self.pos.y - self.size.y / 2.0];
-        let tl = [self.pos.x - self.size.x / 2.0, self.pos.y + self.size.y / 2.0];
-        let br = [self.pos.x + self.size.x / 2.0, self.pos.y - self.size.y / 2.0];
-        let tr = [self.pos.x + self.size.x / 2.0, self.pos.y + self.size.y / 2.0];
+        let bl = [self.pos.x, self.pos.y - self.size.y];
+        let tl = [self.pos.x, self.pos.y];
+        let br = [self.pos.x + self.size.x, self.pos.y - self.size.y];
+        let tr = [self.pos.x + self.size.x, self.pos.y];
 
 
 

@@ -30,6 +30,7 @@ fn main() {
     let sdl_context = render::sdl2::init().unwrap();
     let video_subsys = sdl_context.video().unwrap();
     let mut event_pump = sdl_context.event_pump().unwrap();
+
     
     println!("{}","Creating window...".green().italic());
     let mut window = render::create_window( &video_subsys, "Toki", RESOLUTION);
@@ -98,9 +99,9 @@ fn main() {
         render::init_lightmap_vertattribs();
 
 
-        // Send Vetices to lightmapbuffer
-        let screen_vertices : [f32; 8] = [-1.0, -1.0, -1.0, 1.0, 1.0, -1.0, 1.0, 1.0];
-        render::gl::BufferData(render::gl::ARRAY_BUFFER, std::mem::size_of_val(&screen_vertices) as isize, screen_vertices.as_ptr().cast(), render::gl::DYNAMIC_DRAW);
+        // Send Vertices to lightmapbuffer
+        //let screen_vertices : [f32; 8] = [-1.0, -1.0, -1.0, 1.0, 1.0, -1.0, 1.0, 1.0];
+
 
 
         // Create Texture and new framebuffer
@@ -133,10 +134,6 @@ fn main() {
         //render::gl::UseProgram(lightmap_shader_program);
 
 
-
-
-
-
         // Textures
         println!("{}","Loading Textures...".green().italic());
 
@@ -149,38 +146,33 @@ fn main() {
         paths.push("src/assets/wall_stone_bottom_1.png".to_owned());
         texture_ids = render::load_textures(paths);
 
-
-
         //render::gl::Enable(gl::DEPTH_TEST);
         println!("{} {}","Gl Error Code:".italic().green(),render::gl::GetError());
-        
-
-        
 
     }
 
 
     let mut lights : Vec<Light> = Vec::new();
 
-    lights.push(object::Light::new(Vec3::new(1.0, 1.0, 1.0), Vec2::new(0.0, 0.0), 1.0, 1.5));
+    lights.push(object::Light::new(Vec3::new(1.0, 0.6, 0.0), Vec2::new(0.0, 0.0), 1.0, 1.5));
     let mut rng = rand::thread_rng();
     
-    for i in 0..rng.gen_range(5..10){
+    // for i in 0..rng.gen_range(0..0){
 
-        let r = rng.gen::<f32>();
-        let g = rng.gen::<f32>();
-        let b = rng.gen::<f32>();
+    //     let r = rng.gen::<f32>();
+    //     let g = rng.gen::<f32>();
+    //     let b = rng.gen::<f32>();
 
-        let x = rng.gen::<f32>() * 5.0;
-        let y = rng.gen::<f32>() * 5.0;
+    //     let x = rng.gen::<f32>() * 5.0;
+    //     let y = rng.gen::<f32>() * 5.0;
 
-        let r = rng.gen::<f32>();
-        let br = rng.gen::<f32>() ;
+    //     let r = rng.gen::<f32>();
+    //     let br = rng.gen::<f32>() ;
 
 
-        lights.push(object::Light::new(Vec3::new(r, g, b), Vec2::new(x, y), r, br));
+    //     lights.push(object::Light::new(Vec3::new(r, g, b), Vec2::new(x, y), r, br));
 
-    }
+    // }
 
 
     // Time Trackers
@@ -188,7 +180,7 @@ fn main() {
     let mut clock : object::Clock = object::Clock::new();
 
     // Player 
-    let mut player = object::Player::new(object::Vec2::new(1.0, 1.0), object::Vec2::new(0.1, 0.1));
+    let mut player = object::Player::new(object::Vec2::new(2.05, 2.05), object::Vec2::new(0.1, 0.1));
 
 
     // Batch Texture rendering handler
@@ -213,10 +205,10 @@ fn main() {
         time += dt;
 
         player.handle_keyboard_inputs(&event_pump, dt as f32);
-        lights[0].pos = player.pos.copy();
+        lights[0].pos = object::Vec2::from_array(&player.get_perspective());
 
 
-        let perspective = player.pos.to_array();
+        let perspective = player.get_perspective();
 
         // Handle Events
         for event in event_pump.poll_iter() {
@@ -229,33 +221,10 @@ fn main() {
         }
 
 
-        // Create Visibility Polygon.
-
-
-    
-        // Add Light Sources to Vectors
-        let mut colours : Vec<f32> = Vec::new();
-        let mut positions : Vec<f32> = Vec::new();
-        let mut radii : Vec<f32> = Vec::new();
-        let mut brightnesses : Vec<f32> = Vec::new();
-        
-
-        for light in lights.as_slice() {
-
-            colours.extend(light.color.to_array());
-            positions.extend(light.pos.to_array());
-            radii.push(light.radius);
-            brightnesses.push(light.brightness);
-
-        }
-
-        let mut light_count: i32 = radii.len() as i32;
 
 
 
         unsafe { 
-
-
 
             // Clear Buffers and draw BG
             render::gl::ClearColor(0.0, 0.0, 0.0, 1.0);
@@ -268,32 +237,41 @@ fn main() {
             render::gl::BindVertexArray(vao[1]);
             render::gl::BindBuffer(gl::ARRAY_BUFFER, vbo[1]);
             render::gl::BindFramebuffer(render::gl::FRAMEBUFFER, lightmap_framebuffer);
+            render::gl::ClearColor(0.2, 0.2, 0.2, 0.0);
+            render::gl::Clear(gl::DEPTH_BUFFER_BIT);
+            render::gl::Clear(render::gl::COLOR_BUFFER_BIT);
 
-            // get Light uniform locations
-            let (color_pos, position_pos, radius_pos, brightness_pos, count_pos, perspective_pos, wall_position_pos) = render::get_lighting_uniform_locations(lightmap_shader_program);
+            let lightmap_perspective_pos = gl::GetUniformLocation(lightmap_shader_program, std::ffi::CString::new("perspective").expect("CString::new failed").as_ptr());
+            render::gl::Uniform2f(lightmap_perspective_pos, perspective[0], perspective[1]);
+
+
+
+
+
+
+
+
+            let mut light_vertices: Vec<f32> = current_level.get_visibility_polygon_from_point(&lights[0]); 
+            render::gl::BufferData(render::gl::ARRAY_BUFFER, (light_vertices.len() * std::mem::size_of::<f32>()) as isize, light_vertices.as_ptr().cast(), render::gl::DYNAMIC_DRAW);
             
-
-            // Send Current Light data to shaders
-            render::gl::Uniform3fv(color_pos, light_count, colours.as_ptr());
-            render::gl::Uniform2fv(position_pos, light_count, positions.as_ptr());
-            render::gl::Uniform1fv(radius_pos, light_count, radii.as_ptr());
-            render::gl::Uniform1fv(brightness_pos, light_count, brightnesses.as_ptr());
-            render::gl::Uniform2f(perspective_pos, perspective[0], perspective[1]);
-            render::gl::Uniform1i(count_pos, light_count);
-            render::gl::Uniform1fv(wall_position_pos, current_level.walls.len() as i32, current_level.walls.as_ptr());
-
             // Draw lightmap to frame buffer
-            render::gl::DrawArrays(gl::TRIANGLE_STRIP, 0, 4);
+            render::gl::DrawArrays(gl::TRIANGLES, 0, (light_vertices.len()/7) as i32);
             let mut pixels : Vec<f32> = vec![0.0; (RESOLUTION[0]*RESOLUTION[1]) as usize*4];
+
+
+
+
+
+
+
+
+
 
             // Write lightmap framebuffer to texture
             gl::ReadPixels(0, 0, RESOLUTION[0] as i32, RESOLUTION[1] as i32, gl::RGBA, gl::UNSIGNED_BYTE, pixels.as_ptr() as *mut std::ffi::c_void );
             render::gl::ActiveTexture(gl::TEXTURE1);
             render::gl::BindTexture(gl::TEXTURE_2D, lightmap_texture);
             gl::TexImage2D(gl::TEXTURE_2D, 0, gl::RGBA as i32, RESOLUTION[0] as i32, RESOLUTION[1] as i32,  0, gl::RGBA, gl::UNSIGNED_BYTE, pixels.as_ptr() as *mut std::ffi::c_void);
-
-
-
 
 
 

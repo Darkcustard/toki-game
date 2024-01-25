@@ -2,7 +2,7 @@ use super::object;
 
 
 
-enum IntersectionResult {
+pub enum IntersectionResult {
 
     Invalid,
     Valid(object::Vec2),
@@ -10,7 +10,7 @@ enum IntersectionResult {
 }
 
 
-fn find_segment_intersection ( edge_one : object::Edge, edge_two : object::Edge) -> IntersectionResult {
+pub fn find_segment_intersection ( edge_one : &object::Edge, edge_two : &object::Edge) -> IntersectionResult {
 
     let (x1, y1) = (edge_one.start.x, edge_one.start.y);
     let (x2, y2) = (edge_one.end.x, edge_one.end.y);
@@ -20,7 +20,7 @@ fn find_segment_intersection ( edge_one : object::Edge, edge_two : object::Edge)
     let denominator = (y4-y3)*(x2-x1)-(x4-x3)*(y2-y1);
 
     if denominator == 0.0 {
-        IntersectionResult::Valid(edge_two.start)
+        IntersectionResult::Invalid
     }
 
     else{

@@ -8,7 +8,6 @@ pub fn create_window( video_subsys : &VideoSubsystem, title: &str, resolution : 
 
     let window = video_subsys.window(title, resolution[0], resolution[1])
         .position_centered()
-        //.fullscreen()
         .opengl()
         .build()
         .expect("Failed To Create Window");  
@@ -66,23 +65,39 @@ pub unsafe fn init_tex_vertattribs( ) {
 
 }
 
-pub unsafe fn init_lightmap_vertattribs ( ) {
-
-    // X, Y 
+pub unsafe fn init_lightmap_vertattribs() {
+    // X, Y
     gl::VertexAttribPointer(
-        0, 
+        0,
         2,
         gl::FLOAT,
         gl::FALSE,
-        (2*std::mem::size_of::<f32>()) as i32,
+        (7 * std::mem::size_of::<f32>()) as i32,
         0 as *const _,
-
     );
-
     gl::EnableVertexAttribArray(0);
 
+    // light X, Y
+    gl::VertexAttribPointer(
+        1,
+        2,
+        gl::FLOAT,
+        gl::FALSE,
+        (7 * std::mem::size_of::<f32>()) as i32,
+        (2 * std::mem::size_of::<f32>()) as *const _,
+    );
+    gl::EnableVertexAttribArray(1);
 
-
+    // light R, G, B
+    gl::VertexAttribPointer(
+        2,
+        3,
+        gl::FLOAT,
+        gl::FALSE,
+        (7 * std::mem::size_of::<f32>()) as i32,
+        (4 * std::mem::size_of::<f32>()) as *const _,
+    );
+    gl::EnableVertexAttribArray(2);
 }
 
 
@@ -295,18 +310,3 @@ pub unsafe fn load_textures( texture_paths : Vec<String> ) -> Vec<u32> {
 }
 
 
-
-
-pub unsafe fn get_lighting_uniform_locations ( program : u32 ) -> (i32, i32, i32, i32, i32, i32, i32) {
-    
-    let color = gl::GetUniformLocation(program, std::ffi::CString::new("light_colors").expect("CString::new failed").as_ptr());
-    let position = gl::GetUniformLocation(program, std::ffi::CString::new("light_positions").expect("CString::new failed").as_ptr());
-    let radius = gl::GetUniformLocation(program, std::ffi::CString::new("light_radii").expect("CString::new failed").as_ptr());
-    let brightness = gl::GetUniformLocation(program, std::ffi::CString::new("light_brightnesses").expect("CString::new failed").as_ptr());
-    let count = gl::GetUniformLocation(program, std::ffi::CString::new("light_count").expect("CString::new failed").as_ptr());
-    let perspective = gl::GetUniformLocation(program, std::ffi::CString::new("light_perspective").expect("CString::new failed").as_ptr());
-    let walls = gl::GetUniformLocation(program, std::ffi::CString::new("wall_positions").expect("CString::new failed").as_ptr());
-
-    (color, position, radius, brightness, count, perspective, walls)
-
-}

@@ -6,6 +6,7 @@ layout (location = 2) in vec3 aLightColor;
 layout (location = 3) in float aLightPenetration;
 
 uniform vec2 perspective;
+uniform vec2 window_resolution;
 
 out vec2 bLightPos;
 out vec3 bLightColor;
@@ -19,5 +20,8 @@ void main()
     bPlayerLocation = perspective;
     bLightPenetration = aLightPenetration;
 
-    gl_Position = vec4(aPos.x - perspective.x, aPos.y - perspective.y, 0.0, 1.0);
+    float aspect_ratio = window_resolution.x / window_resolution.y;
+
+
+    gl_Position = vec4((aPos.x - perspective.x) / aspect_ratio, aPos.y - perspective.y, 0.0, 1.0);
 }

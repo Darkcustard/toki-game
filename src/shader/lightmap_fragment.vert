@@ -13,8 +13,11 @@ uniform vec2 window_resolution;
 void main()
 {
 
+    float aspect_ratio = window_resolution.x / window_resolution.y;
+
+    
     // Normalize Fragment Coord
-    float x = gl_FragCoord.x / window_resolution.x * 2 -1;
+    float x = (gl_FragCoord.x / window_resolution.x * 2 -1) * aspect_ratio;
     float y = gl_FragCoord.y / window_resolution.y * 2 -1;
     vec2 fragment_coordinates = vec2(x, y);
 

@@ -1,9 +1,10 @@
 
 use super::utility as util;
 use std::time::{SystemTime, UNIX_EPOCH};
+use super::procedural::{Level};
 
 pub trait CollidingBody {
-    fn handle_terrain_collisions( &mut self,  collision_edges : &Vec<Edge> );
+    fn handle_terrain_collisions( &mut self,  level : &Level );
 }
 
 pub struct Vec2 {
@@ -334,9 +335,18 @@ impl Player {
 }
 
 impl CollidingBody for Player{
-    fn handle_terrain_collisions( &mut self, collision_edges : &Vec<Edge> ) {
+
+    fn handle_terrain_collisions( &mut self, level : &Level ) {
 
 
+        for i in 0..level.wall_edge_pool.len(){
+
+            let edge = &level.wall_edge_pool[i];
+            let normal = &level.wall_edge_normals[i];
+
+
+
+        }
         
 
         
@@ -359,6 +369,7 @@ pub struct DefaultTile {
     pub active_edges : [bool;4],
     pub edge_ids : [u32;4],
     pub vertices : [Vec2;4],
+    pub edge_normals : [Vec2;4],
     pub edges : [Edge;4],
 
 
@@ -383,9 +394,17 @@ impl DefaultTile {
         let left = Edge::new(bl.copy(), tl.copy());
 
         let edges : [Edge;4] = [top, right, bottom, left];
+        let normals : [Vec2;4] = [
+
+            Vec2::new(0.0,1.0),
+            Vec2::new(1.0,0.0),
+            Vec2::new(0.0,-1.0),
+            Vec2::new(-1.0,0.0),
+        
+        ];
 
 
-        DefaultTile { texture_id : uTextureID, pos : pos, size : size, depth : fDepth, solid : solid, edge_ids : edge_ids, vertices : vertices, edges : edges, active_edges : [false, false, false, false] }
+        DefaultTile { texture_id : uTextureID, pos : pos, size : size, depth : fDepth, solid : solid, edge_ids : edge_ids, vertices : vertices, edges : edges, active_edges : [false, false, false, false], edge_normals : normals }
     }
 
     pub fn get_drawdata( &self ) -> TextureRenderData {

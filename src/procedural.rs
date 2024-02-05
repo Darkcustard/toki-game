@@ -19,6 +19,7 @@ pub struct Level {
 
     pub wall_edge_pool : Vec<object::Edge>,
     pub wall_vertex_pool : Vec<object::Vec2>,
+    pub wall_edge_normals : Vec<object::Vec2>,
 
 
 }
@@ -136,7 +137,7 @@ impl Level {
         }
 
 
-        Level { key_found : false, exit_tile_location : [0, size[1]-1], size : size, tiles : tiles, walls:walls, wall_edge_pool : Vec::new(), wall_vertex_pool : Vec::new() }
+        Level { key_found : false, exit_tile_location : [0, size[1]-1], size : size, tiles : tiles, walls:walls, wall_edge_pool : Vec::new(), wall_vertex_pool : Vec::new(), wall_edge_normals : Vec::new() }
 
     }
 
@@ -217,6 +218,7 @@ impl Level {
                             self.wall_edge_pool.push(self.tiles[i].edges[0].copy());
                             self.tiles[i].edge_ids[0] = edge_id;
                             edge_id += 1;
+                            self.wall_edge_normals.push(Vec2::new(0.0,1.0));
 
                         }
 
@@ -227,6 +229,7 @@ impl Level {
                         self.wall_edge_pool.push(self.tiles[i].edges[0].copy());
                         self.tiles[i].edge_ids[0] = edge_id;
                         edge_id += 1;
+                        self.wall_edge_normals.push(Vec2::new(0.0,1.0));
 
                     }
                 }
@@ -250,6 +253,7 @@ impl Level {
                             self.wall_edge_pool.push(self.tiles[i].edges[2].copy());
                             self.tiles[i].edge_ids[2] = edge_id;
                             edge_id += 1;
+                            self.wall_edge_normals.push(Vec2::new(0.0,-1.0));
 
                         }
 
@@ -260,6 +264,7 @@ impl Level {
                         self.wall_edge_pool.push(self.tiles[i].edges[2].copy());
                         self.tiles[i].edge_ids[2] = edge_id;
                         edge_id += 1;
+                        self.wall_edge_normals.push(Vec2::new(0.0,-1.0));
 
                     }
 
@@ -284,6 +289,7 @@ impl Level {
                             self.wall_edge_pool.push(self.tiles[i].edges[3].copy());
                             self.tiles[i].edge_ids[3] = edge_id;
                             edge_id += 1;
+                            self.wall_edge_normals.push(Vec2::new(-1.0,0.0));
 
                         }
 
@@ -294,6 +300,7 @@ impl Level {
                         self.wall_edge_pool.push(self.tiles[i].edges[3].copy());
                         self.tiles[i].edge_ids[3] = edge_id;
                         edge_id += 1;
+                        self.wall_edge_normals.push(Vec2::new(-1.0,0.0));
 
                     }
                 }
@@ -321,6 +328,7 @@ impl Level {
                             self.wall_edge_pool.push(self.tiles[i].edges[1].copy());
                             self.tiles[i].edge_ids[1] = edge_id;
                             edge_id += 1;
+                            self.wall_edge_normals.push(Vec2::new(1.0,0.0));
 
                         }
 
@@ -331,6 +339,7 @@ impl Level {
                         self.wall_edge_pool.push(self.tiles[i].edges[1].copy());
                         self.tiles[i].edge_ids[1] = edge_id;
                         edge_id += 1;
+                        self.wall_edge_normals.push(Vec2::new(1.0,0.0));
 
                     }
                 }
@@ -415,10 +424,6 @@ impl Level {
 
     }
 
-  
-
-
-    
 
     pub fn get_visibility_polygon_from_light( &self, light : &object::Light ) -> Vec<f32> {
         

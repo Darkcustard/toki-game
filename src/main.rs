@@ -24,7 +24,7 @@ fn main() {
 
 
     // Back end init
-    const RESOLUTION: [u32;2] = [1000,1000];
+    const RESOLUTION: [u32;2] = [1920,1000];
 
     println!("{}","Starting SDL context and video subsys...".green().italic());
     let sdl_context = render::sdl2::init().unwrap();
@@ -77,8 +77,6 @@ fn main() {
         assert_ne!(vbo, [0,0,0,0]);
 
         render::gl::BindBuffer(render::gl::ARRAY_BUFFER, vbo[0]);
-        //render::gl::BufferData(render::gl::ARRAY_BUFFER, std::mem::size_of_val(&databr) as isize, databr.as_ptr().cast(), render::gl::DYNAMIC_DRAW);
-        
         render::init_tex_vertattribs();
 
         
@@ -97,10 +95,6 @@ fn main() {
         render::gl::BindVertexArray(vao[1]);
         render::gl::BindBuffer(render::gl::ARRAY_BUFFER, vbo[1]);
         render::init_lightmap_vertattribs();
-
-
-        // Send Vertices to lightmapbuffer
-        //let screen_vertices : [f32; 8] = [-1.0, -1.0, -1.0, 1.0, 1.0, -1.0, 1.0, 1.0];
 
 
 
@@ -155,6 +149,7 @@ fn main() {
     let mut lights : Vec<Light> = Vec::new();
 
     lights.push(object::Light::new(Vec2::new(0.5, 0.8), Vec3::new(1.0, 0.5, 0.1), 0.5, 0.4));
+    lights.push(object::Light::new(Vec2::new(2.0, 2.0), Vec3::new(0.0, 0.5, 0.9), 0.5, 0.7));
 
     let mut rng = rand::thread_rng();
     
@@ -189,8 +184,10 @@ fn main() {
         let dt = clock.update();
         time += dt;
 
+
+        // Player updating
         player.handle_keyboard_inputs(&event_pump, dt as f32);
-        player.handle_terrain_collisions(&current_level.wall_edge_pool);
+        player.handle_terrain_collisions(&current_level);
 
         
 

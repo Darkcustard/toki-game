@@ -420,7 +420,7 @@ impl Level {
 
     
 
-    pub fn get_visibility_polygon_from_point( &self, light : &object::Light ) -> Vec<f32> {
+    pub fn get_visibility_polygon_from_light( &self, light : &object::Light ) -> Vec<f32> {
         
         // Create segments
         let mut vertices : Vec<object::Vec2> = Vec::new();

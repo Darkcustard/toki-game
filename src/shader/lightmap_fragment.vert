@@ -8,12 +8,14 @@ in float bLightPenetration;
 
 out vec4 FragColor; 
 
+uniform vec2 window_resolution;
+
 void main()
 {
 
     // Normalize Fragment Coord
-    float x = gl_FragCoord.x / 1000.0 * 2 -1;
-    float y = gl_FragCoord.y / 1000.0 * 2 -1;
+    float x = gl_FragCoord.x / window_resolution.x * 2 -1;
+    float y = gl_FragCoord.y / window_resolution.y * 2 -1;
     vec2 fragment_coordinates = vec2(x, y);
 
     // Make light position relative to screenspace

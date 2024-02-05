@@ -155,8 +155,6 @@ fn main() {
     let mut lights : Vec<Light> = Vec::new();
 
     lights.push(object::Light::new(Vec2::new(0.5, 0.8), Vec3::new(1.0, 0.0, 0.0), 1.0, 1.0));
-    lights.push(object::Light::new(Vec2::new(0.5, 0.8), Vec3::new(0.0, 1.0, 0.0), 1.0, 1.0));
-    lights.push(object::Light::new(Vec2::new(0.5, 0.8), Vec3::new(0.0, 0.0, 1.0), 1.0, 1.0));
 
     let mut rng = rand::thread_rng();
     
@@ -193,16 +191,11 @@ fn main() {
 
         player.handle_keyboard_inputs(&event_pump, dt as f32);
 
-        let third_rev = std::f64::consts::PI*2.0/3.0;
-        let radius = 1.0;
-
         
-        lights[0].pos = object::Vec2::new((2.5 + (time/2.0-third_rev*0.0).cos()*radius) as f32,(2.5 + (time/2.0-third_rev*0.0).sin()*radius) as f32);
-        lights[1].pos = object::Vec2::new((2.5 + (time/2.0-third_rev*1.0).cos()*radius) as f32,(2.5 + (time/2.0-third_rev*1.0).sin()*radius) as f32);
-        lights[2].pos = object::Vec2::new((2.5 + (time/2.0-third_rev*2.0).cos()*radius) as f32,(2.5 + (time/2.0-third_rev*2.0).sin()*radius) as f32);
 
 
         let perspective = player.get_perspective();
+        lights[0].pos = object::Vec2::new(perspective[0], perspective[1]);
 
         // Handle Events
         for event in event_pump.poll_iter() {
@@ -226,6 +219,7 @@ fn main() {
             render::gl::Clear(gl::COLOR_BUFFER_BIT);
 
             
+            
             // Configure program for lightmap and Draw...
             render::gl::UseProgram(lightmap_shader_program);
             render::gl::BindVertexArray(vao[1]);
@@ -237,6 +231,9 @@ fn main() {
 
             let lightmap_perspective_pos = gl::GetUniformLocation(lightmap_shader_program, std::ffi::CString::new("perspective").expect("CString::new failed").as_ptr());
             render::gl::Uniform2f(lightmap_perspective_pos, perspective[0], perspective[1]);
+            let lightmap_resolution_pos = render::gl::GetUniformLocation(lightmap_shader_program, std::ffi::CString::new("window_resolution").expect("CString::new failed").as_ptr());
+            render::gl::Uniform2f(lightmap_resolution_pos, RESOLUTION[0] as f32, RESOLUTION[1] as f32);
+
 
             // Enable blending
             render::gl::Enable(render::gl::BLEND);
@@ -247,7 +244,7 @@ fn main() {
 
             for light in &lights{
 
-                let light_data: Vec<f32> = current_level.get_visibility_polygon_from_point(light); 
+                let light_data: Vec<f32> = current_level.get_visibility_polygon_from_light(light); 
                 render::gl::BufferData(render::gl::ARRAY_BUFFER, (light_data.len() * std::mem::size_of::<f32>()) as isize, light_data.as_ptr().cast(), render::gl::DYNAMIC_DRAW);
                 render::gl::DrawArrays(gl::TRIANGLES, 0, (light_data.len()/8) as i32);
 
@@ -285,7 +282,8 @@ fn main() {
             // Send Perspective to shader
             let perspective_pos = gl::GetUniformLocation(tile_shader_program, std::ffi::CString::new("perspective").expect("CString::new failed").as_ptr());
             render::gl::Uniform2f(perspective_pos, perspective[0], perspective[1]);
-
+            let tile_resolution_pos = render::gl::GetUniformLocation(tile_shader_program, std::ffi::CString::new("window_resolution").expect("CString::new failed").as_ptr());
+            render::gl::Uniform2f(tile_resolution_pos, RESOLUTION[0] as f32, RESOLUTION[1] as f32);
             
 
             // Draw Batch Tiles

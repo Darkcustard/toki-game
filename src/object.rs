@@ -2,6 +2,10 @@
 use super::utility as util;
 use std::time::{SystemTime, UNIX_EPOCH};
 
+pub trait CollidingBody {
+    fn handle_terrain_collisions( &mut self,  collision_edges : &Vec<Edge> );
+}
+
 pub struct Vec2 {
 
     pub x : f32,
@@ -327,6 +331,16 @@ impl Player {
     }
 
 
+}
+
+impl CollidingBody for Player{
+    fn handle_terrain_collisions( &mut self, collision_edges : &Vec<Edge> ) {
+
+
+        
+
+        
+    }
 }
 
 

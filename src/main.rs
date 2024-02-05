@@ -3,7 +3,7 @@
 // Libs
 use colored::Colorize;
 
-use crate::object::{Light, Vec3, Vec2};
+use crate::object::{CollidingBody, Light, Vec2, Vec3};
 
 // Locals
 mod render;
@@ -154,7 +154,7 @@ fn main() {
 
     let mut lights : Vec<Light> = Vec::new();
 
-    lights.push(object::Light::new(Vec2::new(0.5, 0.8), Vec3::new(1.0, 0.0, 0.0), 1.0, 1.0));
+    lights.push(object::Light::new(Vec2::new(0.5, 0.8), Vec3::new(1.0, 0.5, 0.1), 0.5, 0.4));
 
     let mut rng = rand::thread_rng();
     
@@ -190,6 +190,7 @@ fn main() {
         time += dt;
 
         player.handle_keyboard_inputs(&event_pump, dt as f32);
+        player.handle_terrain_collisions(&current_level.wall_edge_pool);
 
         
 
@@ -225,7 +226,7 @@ fn main() {
             render::gl::BindVertexArray(vao[1]);
             render::gl::BindBuffer(gl::ARRAY_BUFFER, vbo[1]);
             render::gl::BindFramebuffer(render::gl::FRAMEBUFFER, lightmap_framebuffer);
-            render::gl::ClearColor(0.2, 0.2, 0.2, 0.0);
+            render::gl::ClearColor(0.2, 0.2, 0.2, 1.0);
             render::gl::Clear(gl::DEPTH_BUFFER_BIT);
             render::gl::Clear(render::gl::COLOR_BUFFER_BIT);
 

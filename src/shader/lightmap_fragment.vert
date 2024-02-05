@@ -23,7 +23,7 @@ void main()
     float fragment_distance = max(0.0,distance(fragment_coordinates, light_local_pos));
 
 
-    vec3 final_light_value = max( vec3(0.2,0.2,0.2), min(bLightColor, bLightColor * bLightPenetration / pow(fragment_distance, 2) ) );
+    vec3 final_light_value = min(bLightColor, bLightColor * bLightPenetration / pow(fragment_distance*2.0, 2) ) ;
     
 
     FragColor = vec4(final_light_value, 1.0);

@@ -49,6 +49,14 @@ impl Vec2 {
         Vec2::new(array[0], array[1])
     }
 
+    pub fn get_magnitude(&self) -> f32{
+        (self.x.powi(2)+self.y.powi(2)).powf(0.5)
+    }
+
+    pub fn dot(&self, vector : Vec2) -> f32{
+        self.x*vector.x + self.y*vector.y
+    }
+
 
 
 }
@@ -77,6 +85,10 @@ impl Edge {
 
     pub fn copy( &self ) -> Edge {
         Edge { start : self.start.copy(), end : self.end.copy() }
+    }
+
+    pub fn get_midpoint(&self) -> Vec2{
+        Vec2::new((self.start.x+self.end.x)/2.0,(self.start.y+self.start.y)/2.0)
     }
 
 
@@ -261,7 +273,12 @@ impl TextureRenderer {
 pub struct Player {
 
     pub pos : Vec2,
+    pub vel : Vec2,
+
     pub size : Vec2,
+    pub edges : [Edge;4], 
+    pub speed : f32,
+
     depth : f32,
 
     pub texture_id : u32,
@@ -271,7 +288,17 @@ pub struct Player {
 impl Player {
 
     pub fn new ( pos : Vec2, size : Vec2 ) -> Player {
-        Player { pos : pos, size : size, depth : 0.0, texture_id : 2 }
+
+        let edges = [
+
+        Edge::new(pos.copy(), pos.plus(&Vec2::new(size.x, 0.0))),
+        Edge::new(pos.plus(&Vec2::new(size.x, -size.y)), pos.plus(&Vec2::new(size.x, 0.0))),
+        Edge::new(pos.plus(&Vec2::new(0.0, -size.y)), pos.plus(&Vec2::new(size.x, -size.y))),
+        Edge::new(pos.plus(&Vec2::new(0.0, -size.y)), pos.copy()),
+
+    ];
+
+        Player { pos : pos, size : size, depth : 0.0, texture_id : 2, vel : Vec2::new(0.0,0.0),edges:edges, speed:0.5 }
     }
 
     pub fn get_perspective( &self ) -> [f32;2]{
@@ -310,7 +337,10 @@ impl Player {
     }
 
 
-    pub fn handle_keyboard_inputs ( &mut self, event_pump : &super::render::sdl2::EventPump , dt : f32 ) {
+    pub fn handle_keyboard_inputs ( &mut self, event_pump : &super::render::sdl2::EventPump ) {
+
+
+        let mut direction = Vec2::new(0.0,0.0);
 
         for code in event_pump.keyboard_state().pressed_scancodes(){
 
@@ -318,16 +348,46 @@ impl Player {
 
             match key.as_str() {
 
-                "w" => {self.pos.y += dt*0.5},
-                "s" => {self.pos.y -= dt*0.5},
-                "a" => {self.pos.x -= dt*0.5},
-                "d" => {self.pos.x += dt*0.5},
+                "w" => {direction.y += 1.0},
+                "s" => {direction.y -= 1.0},
+                "a" => {direction.x -= 1.0},
+                "d" => {direction.x += 1.0},
                 
                 _ => {},
               }
 
-          }     
+          }    
 
+          if direction.get_magnitude() > 0.0{
+            let angle = direction.y.atan2(direction.x);
+            self.vel = Vec2::new(angle.cos()*self.speed, angle.sin()*self.speed);
+          }
+          else{
+            self.vel = Vec2::new(0.0, 0.0);
+          }
+
+    }
+
+    fn update_hitbox(&mut self){
+
+        self.edges = [
+
+            Edge::new(self.pos.copy(), self.pos.plus(&Vec2::new(self.size.x, 0.0))),
+            Edge::new(self.pos.plus(&Vec2::new(self.size.x, -self.size.y)), self.pos.plus(&Vec2::new(self.size.x, 0.0))),
+            Edge::new(self.pos.plus(&Vec2::new(0.0, -self.size.y)), self.pos.plus(&Vec2::new(self.size.x, -self.size.y))),
+            Edge::new(self.pos.plus(&Vec2::new(0.0, -self.size.y)), self.pos.copy()),
+
+        ]
+
+
+    }
+
+    pub fn update(&mut self, dt : f32){
+
+        self.pos = self.pos.plus(&self.vel.mult(dt));
+
+
+        self.update_hitbox();
 
     }
 
@@ -338,13 +398,66 @@ impl CollidingBody for Player{
 
     fn handle_terrain_collisions( &mut self, level : &Level ) {
 
+        let up = Vec2::new(0.0, 1.0);
+        let down = Vec2::new(0.0, -1.0);
+        let right = Vec2::new(1.0, 0.0);
+        let left = Vec2::new(-1.0, 0.0);
+
+        let up_midpoint = self.edges[0].get_midpoint();
+        let right_midpoint = self.edges[1].get_midpoint();
+        let down_midpoint = self.edges[2].get_midpoint();
+        let left_midpoint = self.edges[3].get_midpoint();
+
+        let mut collision_resolve_distances : Vec<f32> = Vec::new();
+        let mut collision_resolve_positions : Vec<Vec2> = Vec::new();
+
 
         for i in 0..level.wall_edge_pool.len(){
 
             let edge = &level.wall_edge_pool[i];
             let normal = &level.wall_edge_normals[i];
+            let edge_midpoint = edge.get_midpoint();
+            let up_to_edge = edge_midpoint.minus(&up_midpoint);
 
 
+            match normal{
+
+                up => {
+
+                    // Vertical domain check
+                    if up_midpoint.y - edge_midpoint.y < self.size.y && up_midpoint.y > edge_midpoint.y{
+
+                        // Horizontal domain check
+                        if self.pos.x > edge.start.x - self.size.x && self.pos.x < edge.end.x{
+
+                            // Dot product check
+                            if normal.dot(up_to_edge) > 0.0{
+
+                                // Collision occurred
+                                collision_resolve_distances.push(up_midpoint.y - edge_midpoint.y);
+                                collision_resolve_positions.push(Vec2::new(self.pos.x, edge_midpoint.y));
+
+                            }
+
+                        }                        
+
+                    }
+
+                }
+
+
+
+                _ => {}
+
+            }
+        }
+
+        // Check if any collisions need resolving
+        if collision_resolve_distances.len() > 0{
+
+            let best_tweak_index = collision_resolve_distances.iter().position(|&r| r==util::min_value_vecf32(&collision_resolve_distances)).unwrap();
+            let best_tweak = collision_resolve_positions[best_tweak_index].copy();
+            self.pos = best_tweak;
 
         }
         

@@ -10,6 +10,8 @@ out vec4 FragColor;
 
 void main()
 {
+
+    
     float xPix = gl_FragCoord.x / window_resolution.x;
     float yPix = gl_FragCoord.y / window_resolution.y;
     FragColor = texture(tile_texture, bTexPos) * texture(light_texture, vec2(xPix, yPix));

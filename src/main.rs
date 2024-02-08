@@ -24,7 +24,7 @@ fn main() {
 
 
     // Back end init
-    const RESOLUTION: [u32;2] = [1920,1000];
+    const RESOLUTION: [u32;2] = [1920,1080];
 
     println!("{}","Starting SDL context and video subsys...".green().italic());
     let sdl_context = render::sdl2::init().unwrap();
@@ -148,7 +148,7 @@ fn main() {
 
     let mut lights : Vec<Light> = Vec::new();
 
-    lights.push(object::Light::new(Vec2::new(0.5, 0.8), Vec3::new(1.0, 0.5, 0.1), 0.5, 0.4));
+    lights.push(object::Light::new(Vec2::new(0.0, 0.0), Vec3::new(1.0, 0.5, 0.1), 0.5, 0.4));
     lights.push(object::Light::new(Vec2::new(2.0, 2.0), Vec3::new(0.0, 0.5, 0.9), 0.5, 0.7));
 
     let mut rng = rand::thread_rng();
@@ -160,7 +160,7 @@ fn main() {
     let mut clock : object::Clock = object::Clock::new();
 
     // Player 
-    let mut player = object::Player::new(object::Vec2::new(2.05, 2.05), object::Vec2::new(0.1, 0.1));
+    let mut player = object::Player::new(object::Vec2::new(2.00, 2.00), object::Vec2::new(0.1, 0.1));
 
 
     // Batch Texture rendering handler
@@ -186,7 +186,8 @@ fn main() {
 
 
         // Player updating
-        player.handle_keyboard_inputs(&event_pump, dt as f32);
+        player.handle_keyboard_inputs(&event_pump);
+        player.update(dt as f32);
         player.handle_terrain_collisions(&current_level);
 
         

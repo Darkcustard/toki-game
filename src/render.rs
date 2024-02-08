@@ -9,6 +9,7 @@ pub fn create_window( video_subsys : &VideoSubsystem, title: &str, resolution : 
     let window = video_subsys.window(title, resolution[0], resolution[1])
         .position_centered()
         .opengl()
+        .fullscreen()
         .build()
         .expect("Failed To Create Window");  
 

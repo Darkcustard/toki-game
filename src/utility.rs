@@ -38,9 +38,21 @@ pub fn find_segment_intersection ( edge_one : &object::Edge, edge_two : &object:
 
     }
 
-    
+}
 
 
+// Assumes vector non-zero-length
+pub fn min_value_vecf32( vector : &Vec<f32> ) -> f32{
 
+    let mut min = vector[0];
+
+    for value in vector{
+
+        if value < &min{
+            min = *value
+        }
+    }
+
+    min
 
 }

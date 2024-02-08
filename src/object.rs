@@ -398,11 +398,6 @@ impl CollidingBody for Player{
 
     fn handle_terrain_collisions( &mut self, level : &Level ) {
 
-        let up = Vec2::new(0.0, 1.0);
-        let down = Vec2::new(0.0, -1.0);
-        let right = Vec2::new(1.0, 0.0);
-        let left = Vec2::new(-1.0, 0.0);
-
         let up_midpoint = self.edges[0].get_midpoint();
         let right_midpoint = self.edges[1].get_midpoint();
         let down_midpoint = self.edges[2].get_midpoint();
@@ -419,38 +414,32 @@ impl CollidingBody for Player{
             let edge_midpoint = edge.get_midpoint();
             let up_to_edge = edge_midpoint.minus(&up_midpoint);
 
+            if (normal.x == 0.0)  &&  (normal.y == -1.0) {
 
-            match normal{
+                // Vertical domain check
+                if up_midpoint.y > edge_midpoint.y && up_midpoint.y < edge_midpoint.y + self.size.y{
 
-                up => {
+                    // Horizontal domain check
+                    if self.pos.x > edge.start.x - self.size.x && self.pos.x < edge.end.x{
 
-                    // Vertical domain check
-                    if up_midpoint.y - edge_midpoint.y < self.size.y && up_midpoint.y > edge_midpoint.y{
+                        // Dot product check
+                        if normal.dot(up_to_edge) > 0.0{
 
-                        // Horizontal domain check
-                        if self.pos.x > edge.start.x - self.size.x && self.pos.x < edge.end.x{
+                            // Collision occurred
+                            collision_resolve_distances.push(up_midpoint.y - edge_midpoint.y);
+                            collision_resolve_positions.push(Vec2::new(self.pos.x, edge_midpoint.y));
 
-                            // Dot product check
-                            if normal.dot(up_to_edge) > 0.0{
+                        }
 
-                                // Collision occurred
-                                collision_resolve_distances.push(up_midpoint.y - edge_midpoint.y);
-                                collision_resolve_positions.push(Vec2::new(self.pos.x, edge_midpoint.y));
-
-                            }
-
-                        }                        
-
-                    }
+                    }                        
 
                 }
 
-
-
-                _ => {}
-
             }
+
+
         }
+        
 
         // Check if any collisions need resolving
         if collision_resolve_distances.len() > 0{

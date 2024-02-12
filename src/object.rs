@@ -479,20 +479,25 @@ impl CollidingBody for Player {
 
     fn resolve_terrain_collisions(&mut self, level: &Level) {
 
-        let ( transformations, distances ) = self.get_terrain_intersections(level);
+        for x in 0..3{
 
-        // Check if any transformations must be resolved.
-        if !transformations.is_empty(){
+            // Calculate collisions
+            let ( transformations, distances ) = self.get_terrain_intersections(level);
 
-            // Resolve Best
-            self.pos = transformations[util::min_value_index_vecf32(&distances)].copy();
-            self.update_hitbox();
+            // Check if any need resolving
+            if !transformations.is_empty(){
 
-            // Recursively solve collisions
-            self.resolve_terrain_collisions(level);            
+                // Resolve best case
+                self.pos = transformations[util::min_value_index_vecf32(&distances)].copy();
+                self.update_hitbox();        
 
-        }
+            }
 
+            else{
+                break;
+            }
+
+     }
     }
 }
 

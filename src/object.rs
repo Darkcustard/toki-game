@@ -4,7 +4,8 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use super::procedural::{Level};
 
 pub trait CollidingBody {
-    fn handle_terrain_collisions( &mut self,  level : &Level );
+    fn get_terrain_intersections( &self, level: &Level) -> (Vec<Vec2>, Vec<f32>);
+    fn resolve_terrain_collisions( &mut self,  level : &Level );
 }
 
 pub struct Vec2 {
@@ -394,66 +395,107 @@ impl Player {
 
 }
 
-impl CollidingBody for Player{
+impl CollidingBody for Player {
 
-    fn handle_terrain_collisions( &mut self, level : &Level ) {
+    fn get_terrain_intersections(&self, level: &Level) -> ( Vec<Vec2>, Vec<f32> ){
 
-        let up_midpoint = self.edges[0].get_midpoint();
-        let right_midpoint = self.edges[1].get_midpoint();
-        let down_midpoint = self.edges[2].get_midpoint();
-        let left_midpoint = self.edges[3].get_midpoint();
+        let mut transformations : Vec<Vec2> = Vec::new();
+        let mut distances : Vec<f32> = Vec::new();
 
-        let mut collision_resolve_distances : Vec<f32> = Vec::new();
-        let mut collision_resolve_positions : Vec<Vec2> = Vec::new();
-
-
-        for i in 0..level.wall_edge_pool.len(){
+        // Iterate over each wall edge
+        for i in 0..level.wall_edge_pool.len() {
 
             let edge = &level.wall_edge_pool[i];
             let normal = &level.wall_edge_normals[i];
+
+            // Check collision for each edge of the player's hitbox
+            let up_midpoint = self.edges[0].get_midpoint();
+            let right_midpoint = self.edges[1].get_midpoint();
+            let down_midpoint = self.edges[2].get_midpoint();
+            let left_midpoint = self.edges[3].get_midpoint();
+
+            // Calculate Vectors to edge for dot prod with edge normals
+            let up_to_edge = edge.get_midpoint().minus(&up_midpoint);
+            let right_to_edge = edge.get_midpoint().minus(&right_midpoint);
+            let down_to_edge = edge.get_midpoint().minus(&down_midpoint);
+            let left_to_edge = edge.get_midpoint().minus(&left_midpoint);
+            
             let edge_midpoint = edge.get_midpoint();
-            let up_to_edge = edge_midpoint.minus(&up_midpoint);
 
-            if (normal.x == 0.0)  &&  (normal.y == -1.0) {
-
-                // Vertical domain check
-                if up_midpoint.y > edge_midpoint.y && up_midpoint.y < edge_midpoint.y + self.size.y{
-
-                    // Horizontal domain check
-                    if self.pos.x > edge.start.x - self.size.x && self.pos.x < edge.end.x{
-
-                        // Dot product check
-                        if normal.dot(up_to_edge) > 0.0{
-
-                            // Collision occurred
-                            collision_resolve_distances.push(up_midpoint.y - edge_midpoint.y);
-                            collision_resolve_positions.push(Vec2::new(self.pos.x, edge_midpoint.y));
-
+            // Collision check for player's top edge and wall's bottom edge
+            if normal.x == 0.0 && normal.y == -1.0 {
+                if up_midpoint.y > edge_midpoint.y && up_midpoint.y < edge_midpoint.y + self.size.y {
+                    if self.pos.x > edge.start.x - self.size.x && self.pos.x < edge.end.x {
+                        if normal.dot(up_to_edge) > 0.0 {
+                            transformations.push(Vec2::new(self.pos.x, edge_midpoint.y));
+                            distances.push(up_midpoint.y-edge_midpoint.y)
                         }
-
-                    }                        
-
+                    }
                 }
-
             }
 
+            // Collision check for player's bottom edge and wall's top edge
+            else if normal.x == 0.0 && normal.y == 1.0 {
+                if down_midpoint.y < edge_midpoint.y && down_midpoint.y > edge_midpoint.y - self.size.y{
+                    if self.pos.x > edge.start.x - self.size.x && self.pos.x < edge.end.x {
+                        if normal.dot(down_to_edge) > 0.0 {
+                            transformations.push(Vec2::new(self.pos.x, edge_midpoint.y+self.size.y));
+                            distances.push(edge_midpoint.y-down_midpoint.y);
+                        } 
+                    }
+                }
+            }
+
+            // Collision check for player's right edge and wall's left edge
+            else if normal.x == -1.0 && normal.y == 0.0{
+                if self.pos.y < edge.end.y + self.size.y && self.pos.y > edge.start.y{
+                    if right_midpoint.x > edge_midpoint.x && right_midpoint.x < edge_midpoint.x + self.size.x{
+                        if normal.dot(right_to_edge) > 0.0 {
+                            transformations.push(Vec2::new(edge_midpoint.x - self.size.x, self.pos.y));
+                            distances.push(right_midpoint.x - edge_midpoint.x);
+                        }    
+                    }
+                }
+            }
+
+            // Collision check for player's left edge and wall's right edge
+            else if normal.x == 1.0 && normal.y == 0.0{
+                if self.pos.y < edge.end.y + self.size.y && self.pos.y > edge.start.y{
+                    if left_midpoint.x < edge_midpoint.x && left_midpoint.x > edge_midpoint.x - self.size.x{
+                        if normal.dot(left_to_edge) > 0.0 {
+                            transformations.push(Vec2::new(edge_midpoint.x, self.pos.y));
+                            distances.push(edge_midpoint.x - left_midpoint.x);
+                        }
+                    }
+                }
+            }
+        }
+
+    (transformations, distances)
+
+    }
+
+
+
+    fn resolve_terrain_collisions(&mut self, level: &Level) {
+
+        let ( transformations, distances ) = self.get_terrain_intersections(level);
+
+        // Check if any transformations must be resolved.
+        if !transformations.is_empty(){
+
+            // Resolve Best
+            self.pos = transformations[util::min_value_index_vecf32(&distances)].copy();
+            self.update_hitbox();
+
+            // Recursively solve collisions
+            self.resolve_terrain_collisions(level);            
 
         }
-        
 
-        // Check if any collisions need resolving
-        if collision_resolve_distances.len() > 0{
-
-            let best_tweak_index = collision_resolve_distances.iter().position(|&r| r==util::min_value_vecf32(&collision_resolve_distances)).unwrap();
-            let best_tweak = collision_resolve_positions[best_tweak_index].copy();
-            self.pos = best_tweak;
-
-        }
-        
-
-        
     }
 }
+
 
 
 

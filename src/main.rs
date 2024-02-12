@@ -160,7 +160,7 @@ fn main() {
     let mut clock : object::Clock = object::Clock::new();
 
     // Player 
-    let mut player = object::Player::new(object::Vec2::new(2.00, 2.00), object::Vec2::new(0.1, 0.1));
+    let mut player = object::Player::new(object::Vec2::new(2.00, 2.00), object::Vec2::new(0.09, 0.09));
 
 
     // Batch Texture rendering handler
@@ -188,9 +188,7 @@ fn main() {
         // Player updating
         player.handle_keyboard_inputs(&event_pump);
         player.update(dt as f32);
-        player.handle_terrain_collisions(&current_level);
-
-        
+        player.resolve_terrain_collisions(&current_level);        
 
 
         let perspective = player.get_perspective();

@@ -6,6 +6,7 @@ use super::object;
 use rand;
 use rand::Rng;
 use super::utility;
+use super::enums;
 
 
 pub struct Level {
@@ -366,7 +367,7 @@ impl Level {
     }
 
     // Assumes atleast one collision is guaranteed...
-    pub fn get_closest_edge_wall_intersection( &self, edge : &object::Edge ) -> utility::IntersectionResult {
+    pub fn get_closest_edge_wall_intersection( &self, edge : &object::Edge ) -> enums::IntersectionResult {
 
         let mut collisions : Vec<object::Vec2> = Vec::new();
         let mut distances : Vec<f32> = Vec::new();
@@ -380,7 +381,7 @@ impl Level {
             match collision_result {
 
                 // If a collision occurs
-                utility::IntersectionResult::Valid(collision) => {
+                enums::IntersectionResult::Valid(collision) => {
 
                     let distance = collision.distance_to(&edge.start);
                     collisions.push(collision);
@@ -388,7 +389,7 @@ impl Level {
 
                 }
 
-                utility::IntersectionResult::Invalid => {}
+                enums::IntersectionResult::Invalid => {}
 
             }
         }
@@ -410,12 +411,12 @@ impl Level {
 
             }
 
-            utility::IntersectionResult::Valid(collisions[min_index as usize].copy())
+            enums::IntersectionResult::Valid(collisions[min_index as usize].copy())
 
         }
         else{
 
-            utility::IntersectionResult::Invalid
+            enums::IntersectionResult::Invalid
 
         }
 
@@ -449,18 +450,18 @@ impl Level {
             let minus_intersection = self.get_closest_edge_wall_intersection(&minus_segment);
 
             match root_intersection {
-                utility::IntersectionResult::Valid(intersection) => vertices.push(intersection),
-                utility::IntersectionResult::Invalid => {}
+                enums::IntersectionResult::Valid(intersection) => vertices.push(intersection),
+                enums::IntersectionResult::Invalid => {}
             }
 
             match plus_intersection {
-                utility::IntersectionResult::Valid(intersection) => vertices.push(intersection),
-                utility::IntersectionResult::Invalid => {}
+                enums::IntersectionResult::Valid(intersection) => vertices.push(intersection),
+                enums::IntersectionResult::Invalid => {}
             }
 
             match minus_intersection {
-                utility::IntersectionResult::Valid(intersection) => vertices.push(intersection),
-                utility::IntersectionResult::Invalid => {}
+                enums::IntersectionResult::Valid(intersection) => vertices.push(intersection),
+                enums::IntersectionResult::Invalid => {}
             }
 
 

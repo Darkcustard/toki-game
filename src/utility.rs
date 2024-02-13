@@ -1,14 +1,5 @@
 use super::object;
-
-
-
-pub enum IntersectionResult {
-
-    Invalid,
-    Valid(object::Vec2),
-
-}
-
+use super::enums::IntersectionResult;
 
 pub fn find_segment_intersection ( edge_one : &object::Edge, edge_two : &object::Edge) -> IntersectionResult {
 

@@ -2,11 +2,12 @@
 use super::utility as util;
 use std::time::{SystemTime, UNIX_EPOCH};
 use super::procedural::{Level};
+use super::enums;
+use super::traits;
 
-pub trait CollidingBody {
-    fn get_terrain_intersections( &self, level: &Level) -> (Vec<Vec2>, Vec<f32>);
-    fn resolve_terrain_collisions( &mut self,  level : &Level );
-}
+
+
+
 
 pub struct Vec2 {
 
@@ -67,6 +68,60 @@ impl PartialEq for Vec2 {
         self.x == other.x && self.y == other.y
     }
 }
+
+
+pub struct Projectile{
+
+    pos : Vec2,
+    direction : Vec2,
+    
+    speed : f32,
+    damage : f32,
+    radius : f32,
+    team : enums::Affiliation,
+
+    color : Vec3,
+
+    light : enums::ProjectileLight,
+
+
+
+
+}
+
+
+impl Projectile {
+
+    pub fn new( pos : Vec2, direction : Vec2, damage : f32, speed : f32, radius : f32, color : Vec3, light : enums::ProjectileLight, team : enums::Affiliation ) -> Projectile{
+
+        Projectile{
+
+            pos : pos,
+            direction : direction,
+            damage : damage,
+            speed : speed,
+            radius : radius,
+            color : color,
+            light : light,
+            team : team,
+
+        }
+    }
+
+    pub fn get_drawdata(&self){
+
+    }
+
+
+
+
+}
+
+
+
+
+
+
 
 
 
@@ -395,7 +450,7 @@ impl Player {
 
 }
 
-impl CollidingBody for Player {
+impl traits::CollidingBody for Player {
 
     fn get_terrain_intersections(&self, level: &Level) -> ( Vec<Vec2>, Vec<f32> ){
 
@@ -479,6 +534,7 @@ impl CollidingBody for Player {
 
     fn resolve_terrain_collisions(&mut self, level: &Level) {
 
+        // Resolve all collisions in 3 attempts or under otherwise continue
         for x in 0..3{
 
             // Calculate collisions

@@ -3,7 +3,7 @@
 // Libs
 use colored::Colorize;
 
-use crate::object::{CollidingBody, Light, Vec2, Vec3};
+use crate::object::{Light, Vec2, Vec3};
 
 // Locals
 mod render;
@@ -11,6 +11,11 @@ mod object;
 mod utility;
 mod perlin_2d;
 mod procedural;
+mod enums;
+mod traits;
+
+
+use traits::CollidingBody;
 use rand::{self, Rng};
 
 

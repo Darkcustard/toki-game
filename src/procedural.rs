@@ -431,13 +431,15 @@ impl Level {
         // Create segments
         let mut vertices : Vec<object::Vec2> = Vec::new();
         let origin = light.pos.copy();
+        const flank_length: f32 = 100.0;
+        const angle_offset: f32 = 0.00001;
 
         for vertex in &self.wall_vertex_pool{
 
             let root_vector = vertex.minus(&origin);
-            let flank_length: f32 = 100.0;
+            
             let angle = root_vector.y.atan2(root_vector.x);
-            let angle_offset: f32 = 0.00001;
+            
             let plus = angle + angle_offset;
             let minus = angle - angle_offset;
 

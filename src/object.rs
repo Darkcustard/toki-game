@@ -211,15 +211,34 @@ pub struct Clock {
     pub tick : u64,
     time_at_last_tick : u128,
 
+    benchmark_start : u128,
+
 }
 
 impl Clock{
 
     pub fn new () -> Clock {
 
-        Clock { tick : 0, time_at_last_tick : SystemTime::now().duration_since(UNIX_EPOCH).expect("Error Processing Time").as_millis()}
+        Clock { 
+            
+            tick : 0,
+            time_at_last_tick : SystemTime::now().duration_since(UNIX_EPOCH).expect("Error Processing Time").as_millis(),
+            benchmark_start : 0,
+        }
     
     } 
+
+    pub fn start_benchmark ( &mut self ){
+        self.benchmark_start = SystemTime::now().duration_since(UNIX_EPOCH).expect("Error Processing Time").as_millis();
+    }
+
+    pub fn millis_since_benchmark ( &self ) -> f64{
+
+        let current = SystemTime::now().duration_since(UNIX_EPOCH).expect("Error Processing Time").as_millis();
+        let dt = ( current - self.benchmark_start ) as f64;
+        dt
+
+    }
 
     pub fn update ( &mut self ) -> f64 {
         

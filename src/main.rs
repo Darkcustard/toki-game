@@ -49,6 +49,7 @@ fn main() {
     // Variable Initialization
     let mut vao: [u32;4] = [0,0,0,0];
     let mut vbo: [u32;4] = [0,0,0,0];
+    let mut light_pbo = 0;
 
     let mut tile_shader_program : u32 = 0;
     let mut lightmap_shader_program : u32 = 0;
@@ -101,6 +102,16 @@ fn main() {
         render::gl::BindBuffer(render::gl::ARRAY_BUFFER, vbo[1]);
         render::init_lightmap_vertattribs();
 
+        // Lighting PBO configuration
+        
+        render::gl::GenBuffers(1, &mut light_pbo);
+        render::gl::BindBuffer(gl::PIXEL_UNPACK_BUFFER, light_pbo);
+        let mut light_pbo_size = RESOLUTION[0]*RESOLUTION[1]*4; // RGBA
+        gl::BufferData(gl::PIXEL_UNPACK_BUFFER, light_pbo_size as isize, std::ptr::null(), gl::STREAM_DRAW);
+        gl::BindBuffer(gl::PIXEL_UNPACK_BUFFER, 0);
+
+
+
 
 
         // Create Texture and new framebuffer
@@ -117,14 +128,6 @@ fn main() {
         // Attach Frame Buffer to Texture
         render::gl::BindFramebuffer(render::gl::FRAMEBUFFER, lightmap_framebuffer);
         render::gl::FramebufferTexture2D(render::gl::FRAMEBUFFER, render::gl::COLOR_ATTACHMENT0, render::gl::TEXTURE_2D, lightmap_texture, 0);
-
-        // Check if the framebuffer is complete
-        //let status = gl::CheckFramebufferStatus(gl::FRAMEBUFFER);
-        //if status != gl::FRAMEBUFFER_COMPLETE {
-         //   println!("Framebuffer is not complete");
-        //} else {
-         //   println!("Framebuffer is complete");
-        //}
 
         // Build Shader Program
         let lightmap_vertex_shader_source = render::load_shader("lightmap_vertex".to_owned());
@@ -153,11 +156,21 @@ fn main() {
 
     let mut lights : Vec<Light> = Vec::new();
 
+    // Player's Light
     lights.push(object::Light::new(Vec2::new(0.0, 0.0), Vec3::new(1.0, 0.5, 0.1), 0.5, 0.4));
-    lights.push(object::Light::new(Vec2::new(2.0, 2.0), Vec3::new(0.0, 0.5, 0.9), 0.5, 0.7));
 
     let mut rng = rand::thread_rng();
-    
+    // Create n lights
+    for i in 0..10w{
+        lights.push(object::Light::new(
+
+            Vec2::new(rng.gen_range(0.0..5.0), rng.gen_range(0.0..5.0)),
+            Vec3::new(rng.gen_range(0.0..1.0), rng.gen_range(0.0..1.0), rng.gen_range(0.0..1.0)),
+            rng.gen_range(0.0..1.5),
+            rng.gen_range(0.0..1.5)
+
+        ))
+    }    
 
 
     // Time Trackers
@@ -179,7 +192,7 @@ fn main() {
     texture_renderer.calculate_render_data();
 
 
-    
+    let debug = false;
     println!("{}","Starting Gameloop...".green().italic());
 
     'gameloop: loop {
@@ -189,12 +202,16 @@ fn main() {
         let dt = clock.update();
         time += dt;
 
+        if debug { clock.start_benchmark() }
+        
 
         // Player updating
         player.handle_keyboard_inputs(&event_pump);
         player.update(dt as f32);
         player.resolve_terrain_collisions(&current_level);        
 
+        if debug { println!("Player Handling Time : {}ms.", clock.millis_since_benchmark()) }
+        
 
         let perspective = player.get_perspective();
         lights[0].pos = object::Vec2::new(perspective[0], perspective[1]);
@@ -210,17 +227,16 @@ fn main() {
         }
 
 
-
-
-
         unsafe { 
+
+            if debug { clock.start_benchmark() }
 
             // Clear Buffers and draw BG
             render::gl::ClearColor(0.0, 0.0, 0.0, 1.0);
             render::gl::Clear(gl::DEPTH_BUFFER_BIT);
             render::gl::Clear(gl::COLOR_BUFFER_BIT);
 
-            
+            if debug { println!(" light calculation time 1 : {}ms", clock.millis_since_benchmark() ) }
             
             // Configure program for lightmap and Draw...
             render::gl::UseProgram(lightmap_shader_program);
@@ -231,17 +247,20 @@ fn main() {
             render::gl::Clear(gl::DEPTH_BUFFER_BIT);
             render::gl::Clear(render::gl::COLOR_BUFFER_BIT);
 
+            if debug { println!(" light calculation time 2 : {}ms", clock.millis_since_benchmark() ) }
+
             let lightmap_perspective_pos = gl::GetUniformLocation(lightmap_shader_program, std::ffi::CString::new("perspective").expect("CString::new failed").as_ptr());
             render::gl::Uniform2f(lightmap_perspective_pos, perspective[0], perspective[1]);
             let lightmap_resolution_pos = render::gl::GetUniformLocation(lightmap_shader_program, std::ffi::CString::new("window_resolution").expect("CString::new failed").as_ptr());
             render::gl::Uniform2f(lightmap_resolution_pos, RESOLUTION[0] as f32, RESOLUTION[1] as f32);
 
+            if debug { println!(" light calculation time 3 : {}ms", clock.millis_since_benchmark() ) }
 
             // Enable blending
             render::gl::Enable(render::gl::BLEND);
             render::gl::BlendFunc(render::gl::SRC_ALPHA, render::gl::ONE);
 
-
+            if debug { println!(" light calculation time 4 : {}ms", clock.millis_since_benchmark() ) }
 
 
             for light in &lights{
@@ -252,27 +271,18 @@ fn main() {
 
             }
 
+            if debug { println!(" light calculation time 5 : {}ms", clock.millis_since_benchmark() ) }
+
             render::gl::Disable(render::gl::BLEND);
 
-            
 
 
-
-
-
-
-
-
-
-
-            // Write lightmap framebuffer to texture
-            let mut pixels : Vec<f32> = vec![0.0; (RESOLUTION[0]*RESOLUTION[1]) as usize*4];
-            gl::ReadPixels(0, 0, RESOLUTION[0] as i32, RESOLUTION[1] as i32, gl::RGBA, gl::UNSIGNED_BYTE, pixels.as_ptr() as *mut std::ffi::c_void );
             render::gl::ActiveTexture(gl::TEXTURE1);
             render::gl::BindTexture(gl::TEXTURE_2D, lightmap_texture);
-            gl::TexImage2D(gl::TEXTURE_2D, 0, gl::RGBA as i32, RESOLUTION[0] as i32, RESOLUTION[1] as i32,  0, gl::RGBA, gl::UNSIGNED_BYTE, pixels.as_ptr() as *mut std::ffi::c_void);
+            gl::CopyTexSubImage2D(gl::TEXTURE_2D, 0, 0, 0, 0, 0, RESOLUTION[0] as i32, RESOLUTION[1] as i32);
+            
 
-
+            if debug { println!(" light calculation time 6 : {}ms", clock.millis_since_benchmark() ) }
 
             // Configure program for tiles and Draw...
             render::gl::UseProgram(tile_shader_program);
@@ -286,7 +296,6 @@ fn main() {
             render::gl::Uniform2f(perspective_pos, perspective[0], perspective[1]);
             let tile_resolution_pos = render::gl::GetUniformLocation(tile_shader_program, std::ffi::CString::new("window_resolution").expect("CString::new failed").as_ptr());
             render::gl::Uniform2f(tile_resolution_pos, RESOLUTION[0] as f32, RESOLUTION[1] as f32);
-            
 
             // Draw Batch Tiles
             for texture_group in &texture_renderer.render_data {
@@ -307,6 +316,7 @@ fn main() {
                 render::gl::DrawArrays(gl::TRIANGLES, 0, (vertex_data.len()/5) as i32); 
             }
 
+
             // Draw Player
             render::gl::BindTexture(gl::TEXTURE_2D, texture_ids[player.texture_id as usize]);
             let vertex_data = player.get_drawdata().data;
@@ -314,13 +324,14 @@ fn main() {
             render::gl::DrawArrays(gl::TRIANGLES, 0, (vertex_data.len()/5) as i32); 
 
 
-            
-
             // Window refresh and fps counter
             let fps = 1.0/dt;
             let title = "Toki Game | ".to_owned() + &fps.round().to_string() + " fps";
             window.set_title(&title).expect("Failed to Set title");
+
+            if debug { clock.start_benchmark() }
             window.gl_swap_window(); 
+            if debug { println!("window refresh time: {}ms", clock.millis_since_benchmark())}
         }
         
 

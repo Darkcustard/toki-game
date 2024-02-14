@@ -1,4 +1,5 @@
 
+use crate::object::Light;
 use crate::object::Vec2;
 
 use super::perlin_2d as perlin;
@@ -354,13 +355,14 @@ impl Level {
 
         self.wall_vertex_pool = Vec::new();
         
+        
         for edge in &self.wall_edge_pool{
 
             if !self.wall_vertex_pool.contains(&edge.start) { self.wall_vertex_pool.push( edge.start.copy()) }
             if !self.wall_vertex_pool.contains(&edge.end) { self.wall_vertex_pool.push( edge.end.copy()) }
 
         }
-        
+
 
 
 
@@ -437,9 +439,7 @@ impl Level {
         for vertex in &self.wall_vertex_pool{
 
             let root_vector = vertex.minus(&origin);
-            
             let angle = root_vector.y.atan2(root_vector.x);
-            
             let plus = angle + angle_offset;
             let minus = angle - angle_offset;
 
@@ -485,70 +485,50 @@ impl Level {
 
         let mut visibility_polygon_triangles: Vec<f32> = Vec::new();
 
+        fn push_light_values_to_vec( vec : &mut Vec<f32>, light : &Light){
+            vec.push(light.pos.x);
+            vec.push(light.pos.y);
+            vec.push(light.light_value.x);
+            vec.push(light.light_value.y);
+            vec.push(light.light_value.z);
+            vec.push(light.penetration);
+
+        }
+
 
         for i in 0..vertices.len()-1{
 
             visibility_polygon_triangles.push(vertices[i].x);
             visibility_polygon_triangles.push(vertices[i].y);
 
-            visibility_polygon_triangles.push(light.pos.x);
-            visibility_polygon_triangles.push(light.pos.y);
-            visibility_polygon_triangles.push(light.light_value.x);
-            visibility_polygon_triangles.push(light.light_value.y);
-            visibility_polygon_triangles.push(light.light_value.z);
-            visibility_polygon_triangles.push(light.penetration);
+            push_light_values_to_vec(&mut visibility_polygon_triangles, light);
 
             visibility_polygon_triangles.push(vertices[i+1].x);
             visibility_polygon_triangles.push(vertices[i+1].y);
 
-            visibility_polygon_triangles.push(light.pos.x);
-            visibility_polygon_triangles.push(light.pos.y);
-            visibility_polygon_triangles.push(light.light_value.x);
-            visibility_polygon_triangles.push(light.light_value.y);
-            visibility_polygon_triangles.push(light.light_value.z);
-            visibility_polygon_triangles.push(light.penetration);
+            push_light_values_to_vec(&mut visibility_polygon_triangles, light);
 
             visibility_polygon_triangles.push(origin.x);
             visibility_polygon_triangles.push(origin.y);
 
-            visibility_polygon_triangles.push(light.pos.x);
-            visibility_polygon_triangles.push(light.pos.y);
-            visibility_polygon_triangles.push(light.light_value.x);
-            visibility_polygon_triangles.push(light.light_value.y);
-            visibility_polygon_triangles.push(light.light_value.z);
-            visibility_polygon_triangles.push(light.penetration);
+            push_light_values_to_vec(&mut visibility_polygon_triangles, light);
 
         }
 
         visibility_polygon_triangles.push(vertices[0].x);
         visibility_polygon_triangles.push(vertices[0].y);
 
-        visibility_polygon_triangles.push(light.pos.x);
-        visibility_polygon_triangles.push(light.pos.y);
-        visibility_polygon_triangles.push(light.light_value.x);
-        visibility_polygon_triangles.push(light.light_value.y);
-        visibility_polygon_triangles.push(light.light_value.z);
-        visibility_polygon_triangles.push(light.penetration);
+        push_light_values_to_vec(&mut visibility_polygon_triangles, light);
 
         visibility_polygon_triangles.push(vertices[vertices.len()-1].x);
         visibility_polygon_triangles.push(vertices[vertices.len()-1].y);
 
-        visibility_polygon_triangles.push(light.pos.x);
-        visibility_polygon_triangles.push(light.pos.y);
-        visibility_polygon_triangles.push(light.light_value.x);
-        visibility_polygon_triangles.push(light.light_value.y);
-        visibility_polygon_triangles.push(light.light_value.z);
-        visibility_polygon_triangles.push(light.penetration);
+        push_light_values_to_vec(&mut visibility_polygon_triangles, light);
 
         visibility_polygon_triangles.push(origin.x);
         visibility_polygon_triangles.push(origin.y);       
 
-        visibility_polygon_triangles.push(light.pos.x);
-        visibility_polygon_triangles.push(light.pos.y);
-        visibility_polygon_triangles.push(light.light_value.x);
-        visibility_polygon_triangles.push(light.light_value.y);
-        visibility_polygon_triangles.push(light.light_value.z);
-        visibility_polygon_triangles.push(light.penetration);
+        push_light_values_to_vec(&mut visibility_polygon_triangles, light);
 
 
         

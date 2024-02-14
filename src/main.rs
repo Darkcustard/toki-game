@@ -85,7 +85,8 @@ fn main() {
         render::gl::BindBuffer(render::gl::ARRAY_BUFFER, vbo[0]);
         render::init_tex_vertattribs();
 
-        
+
+
 
         // Texture Drawing Program
         let tile_vertex_shader_source = render::load_shader("tile_vertex".to_owned());
@@ -102,13 +103,10 @@ fn main() {
         render::gl::BindBuffer(render::gl::ARRAY_BUFFER, vbo[1]);
         render::init_lightmap_vertattribs();
 
-        // Lighting PBO configuration
+        let dummy_data: Vec<f32> = vec!(0.0; 1000000);
+        gl::BufferData(gl::ARRAY_BUFFER, (dummy_data.len()*std::mem::size_of::<f32>()) as isize, dummy_data.as_ptr().cast(), gl::DYNAMIC_DRAW);
+
         
-        render::gl::GenBuffers(1, &mut light_pbo);
-        render::gl::BindBuffer(gl::PIXEL_UNPACK_BUFFER, light_pbo);
-        let mut light_pbo_size = RESOLUTION[0]*RESOLUTION[1]*4; // RGBA
-        gl::BufferData(gl::PIXEL_UNPACK_BUFFER, light_pbo_size as isize, std::ptr::null(), gl::STREAM_DRAW);
-        gl::BindBuffer(gl::PIXEL_UNPACK_BUFFER, 0);
 
 
 
@@ -161,7 +159,7 @@ fn main() {
 
     let mut rng = rand::thread_rng();
     // Create n lights
-    for i in 0..10{
+    for i in 0..5{
         lights.push(object::Light::new(
 
             Vec2::new(rng.gen_range(0.0..5.0), rng.gen_range(0.0..5.0)),
@@ -214,7 +212,7 @@ fn main() {
         
 
         let perspective = player.get_perspective();
-        lights[0].pos = object::Vec2::new(perspective[0], perspective[1]);
+        lights[0].set_pos(&object::Vec2::new(perspective[0], perspective[1]));
 
         // Handle Events
         for event in event_pump.poll_iter() {
@@ -262,14 +260,45 @@ fn main() {
 
             if debug { println!(" light calculation time 4 : {}ms", clock.millis_since_benchmark() ) }
 
+            let mut data_pointer: isize = 0;
+            let mut vertex_count: i32 = 0;
 
-            for light in &lights{
+            // Recalculate and draw visibility polygons
+            for light in &mut lights{
 
-                let light_data: Vec<f32> = current_level.get_visibility_polygon_from_light(light); 
-                render::gl::BufferData(render::gl::ARRAY_BUFFER, (light_data.len() * std::mem::size_of::<f32>()) as isize, light_data.as_ptr().cast(), render::gl::DYNAMIC_DRAW);
-                render::gl::DrawArrays(gl::TRIANGLES, 0, (light_data.len()/8) as i32);
+                if light.pos == light.pos_last_tick{
+
+                    let new_data_size = ( light.visibility_polygon.len() * std::mem::size_of::<f32>() ) as isize;
+                    render::gl::BufferSubData(gl::ARRAY_BUFFER, data_pointer, new_data_size, light.visibility_polygon.as_ptr().cast() );
+                    
+                    data_pointer += new_data_size; 
+                    vertex_count += (light.visibility_polygon.len() / 8) as i32;
+                
+                
+                }
+                
+                else{
+
+                    // Light has moved, recalculate
+                    let light_data: Vec<f32> = current_level.get_visibility_polygon_from_light(light); 
+                    let new_data_size = (light_data.len()*std::mem::size_of::<f32>()) as isize;
+
+                    render::gl::BufferSubData(gl::ARRAY_BUFFER, data_pointer, new_data_size, light_data.as_ptr().cast() );
+                    
+                    vertex_count += (light_data.len() / 8) as i32;
+                    data_pointer += new_data_size; 
+                    light.visibility_polygon = light_data;
+                }
+
+                // Update light
+                light.update()
 
             }
+
+            render::gl::DrawArrays(gl::TRIANGLES, 0, vertex_count);
+
+
+
 
             if debug { println!(" light calculation time 5 : {}ms", clock.millis_since_benchmark() ) }
 
@@ -320,7 +349,7 @@ fn main() {
             // Draw Player
             render::gl::BindTexture(gl::TEXTURE_2D, texture_ids[player.texture_id as usize]);
             let vertex_data = player.get_drawdata().data;
-            render::gl::BufferData(render::gl::ARRAY_BUFFER,  (vertex_data.len() * std::mem::size_of::<f32>()) as isize, vertex_data.as_ptr() as *const std::ffi::c_void, render::gl::DYNAMIC_DRAW);
+            render::gl::BufferData(render::gl::ARRAY_BUFFER,  (vertex_data.len() * std::mem::size_of::<f32>()) as isize, vertex_data.as_ptr().cast(), render::gl::DYNAMIC_DRAW);
             render::gl::DrawArrays(gl::TRIANGLES, 0, (vertex_data.len()/5) as i32); 
 
 

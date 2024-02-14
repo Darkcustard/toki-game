@@ -675,6 +675,9 @@ pub struct Light {
     pub penetration : f32,
     pub light_value : Vec3,
 
+    pub pos_last_tick : Vec2,
+    pub visibility_polygon : Vec<f32>,
+
 
 }
 
@@ -684,8 +687,17 @@ impl Light {
 
         let mut light_value = color.copy();
         light_value.set_magnitude(strength);
-        Light { color : color, pos : pos, strength : strength, light_value : light_value, penetration : penetration }
+        Light { color : color, pos : pos.copy(), strength : strength, light_value : light_value, penetration : penetration, pos_last_tick : Vec2::new(0.0, 0.0), visibility_polygon : Vec::new() }
+    }
+
+    pub fn set_pos( &mut self, pos : &Vec2 ){
+        self.pos = pos.copy();
+    }
+
+    pub fn update(&mut self){
+        self.pos_last_tick = self.pos.copy();
     }
 
 
 }
+

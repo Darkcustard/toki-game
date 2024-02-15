@@ -32,6 +32,43 @@ pub unsafe fn init_vbo_array() -> [u32;4]{
 
 }
 
+pub unsafe fn init_circle_vertattribs() {
+
+    // X, Y
+    // R G B
+
+    gl::VertexAttribPointer(
+        0, 
+        2,
+        gl::FLOAT,
+        gl::FALSE,
+        (5*std::mem::size_of::<f32>()) as i32,
+        0 as *const _,
+
+    );
+
+    gl::EnableVertexAttribArray(0);
+
+    gl::VertexAttribPointer(
+        1, 
+        3,
+        gl::FLOAT,
+        gl::FALSE,
+        (5*std::mem::size_of::<f32>()) as i32,
+        (2*std::mem::size_of::<f32>()) as *const _,
+
+    );
+
+    
+    gl::EnableVertexAttribArray(1);
+
+
+
+
+}
+
+
+
 pub unsafe fn init_tex_vertattribs( ) {
 
     // X Y Z

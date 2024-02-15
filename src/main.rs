@@ -160,7 +160,7 @@ fn main() {
 
     let mut rng = rand::thread_rng();
     // Create n lights
-    for i in 0..15{
+    for i in 0..5{
         lights.push(object::Light::new(
 
             Vec2::new(rng.gen_range(0.0..5.0), rng.gen_range(0.0..5.0)),

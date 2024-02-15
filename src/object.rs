@@ -375,6 +375,7 @@ pub struct Player {
     pub edges : [Edge;4], 
     pub speed : f32,
 
+    pub affiliation : enums::Affiliation,
     depth : f32,
 
     pub texture_id : u32,
@@ -394,7 +395,7 @@ impl Player {
 
     ];
 
-        Player { pos : pos, size : size, depth : 0.0, texture_id : 5, vel : Vec2::new(0.0,0.0),edges:edges, speed:0.5 }
+        Player { affiliation : enums::Affiliation::Player, pos : pos, size : size, depth : 0.0, texture_id : 5, vel : Vec2::new(0.0,0.0),edges:edges, speed:0.5 }
     }
 
     pub fn get_perspective( &self ) -> [f32;2]{

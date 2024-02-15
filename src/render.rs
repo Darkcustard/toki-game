@@ -4,17 +4,31 @@ pub use sdl2::{self, video::Window, Sdl, VideoSubsystem};
 use image::io::Reader as ImageReader;
 
 
-pub fn create_window( video_subsys : &VideoSubsystem, title: &str, resolution : [u32;2]) -> Window {
+pub fn create_window( video_subsys : &VideoSubsystem, title: &str, resolution : [u32;2], fullscreen : bool) -> Window {
 
-    let window = video_subsys.window(title, resolution[0], resolution[1])
-        .position_centered()
-        .input_grabbed()
-        .opengl()
-        .fullscreen()
-        .build()
-        .expect("Failed To Create Window");  
+    if fullscreen{
+        let window = video_subsys.window(title, resolution[0], resolution[1])
+            .position_centered()
+            .input_grabbed()
+            .opengl()
+            .fullscreen()
+            .build()
+            .expect("Failed To Create Window");  
 
-    window 
+        window 
+    }
+    else{
+
+        let window = video_subsys.window(title, resolution[0], resolution[1])
+            .position_centered()
+            .input_grabbed()
+            .opengl()
+            .build()
+            .expect("Failed To Create Window");  
+
+        window 
+
+    }
 
 }
 

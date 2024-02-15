@@ -30,16 +30,19 @@ fn main() {
 
     // Back end init
     const RESOLUTION: [u32;2] = [1920,1080];
+    const FULLSCREEN : bool = false;
 
     println!("{}","Starting SDL context and video subsys...".green().italic());
     let sdl_context = render::sdl2::init().unwrap();
     let video_subsys = sdl_context.video().unwrap();
     let mut event_pump = sdl_context.event_pump().unwrap();
+    
 
     
     println!("{}","Creating window...".green().italic());
-    let mut window = render::create_window( &video_subsys, "Toki", RESOLUTION);
+    let mut window = render::create_window( &video_subsys, "Toki", RESOLUTION, FULLSCREEN);
     let gl_context = window.gl_create_context().unwrap();
+    video_subsys.gl_set_swap_interval(0).unwrap();
 
     println!("{}", "Loading GL...".green().italic());
     render::gl::load_with(|s| video_subsys.gl_get_proc_address(s) as *const std::os::raw::c_void);

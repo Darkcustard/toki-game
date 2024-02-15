@@ -12,6 +12,11 @@ pub enum ProjectileLight{
 
 }
 
+pub enum EntityLight{
+    None,
+    Light(object::Light),
+}
+
 pub enum IntersectionResult {
 
     Invalid,

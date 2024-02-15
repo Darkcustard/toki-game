@@ -144,6 +144,7 @@ fn main() {
         paths.push("src/assets/floor_stone_1_oldtest.png".to_owned());
         paths.push("src/assets/wall_stone_1.png".to_owned());
         paths.push("src/assets/wall_stone_bottom_1.png".to_owned());
+        paths.push("src/assets/debug_temp.png".to_owned());
         texture_ids = render::load_textures(paths);
 
         //render::gl::Enable(gl::DEPTH_TEST);
@@ -177,7 +178,6 @@ fn main() {
 
     // Player 
     let mut player = object::Player::new(object::Vec2::new(2.00, 2.00), object::Vec2::new(0.09, 0.09));
-
 
     // Batch Texture rendering handler
     let mut texture_renderer = object::TextureRenderer::new();
@@ -244,26 +244,22 @@ fn main() {
             render::gl::ClearColor(0.2, 0.2, 0.2, 1.0);
             render::gl::Clear(gl::DEPTH_BUFFER_BIT);
             render::gl::Clear(render::gl::COLOR_BUFFER_BIT);
-
-            if debug { println!(" light calculation time 2 : {}ms", clock.millis_since_benchmark() ) }
-
             let lightmap_perspective_pos = gl::GetUniformLocation(lightmap_shader_program, std::ffi::CString::new("perspective").expect("CString::new failed").as_ptr());
             render::gl::Uniform2f(lightmap_perspective_pos, perspective[0], perspective[1]);
             let lightmap_resolution_pos = render::gl::GetUniformLocation(lightmap_shader_program, std::ffi::CString::new("window_resolution").expect("CString::new failed").as_ptr());
             render::gl::Uniform2f(lightmap_resolution_pos, RESOLUTION[0] as f32, RESOLUTION[1] as f32);
-
-            if debug { println!(" light calculation time 3 : {}ms", clock.millis_since_benchmark() ) }
-
-            // Enable blending
             render::gl::Enable(render::gl::BLEND);
             render::gl::BlendFunc(render::gl::SRC_ALPHA, render::gl::ONE);
 
+
+
             if debug { println!(" light calculation time 4 : {}ms", clock.millis_since_benchmark() ) }
 
+
+            // Recalculate Necessary visibility polygons and send data to shaders
             let mut data_pointer: isize = 0;
             let mut vertex_count: i32 = 0;
 
-            // Recalculate and draw visibility polygons
             for light in &mut lights{
 
                 if light.pos == light.pos_last_tick{
@@ -296,22 +292,27 @@ fn main() {
             }
 
             render::gl::DrawArrays(gl::TRIANGLES, 0, vertex_count);
-
-
+            render::gl::Disable(render::gl::BLEND);
+            render::gl::ActiveTexture(gl::TEXTURE1);
+            render::gl::BindTexture(gl::TEXTURE_2D, lightmap_texture);
+            gl::CopyTexSubImage2D(gl::TEXTURE_2D, 0, 0, 0, 0, 0, RESOLUTION[0] as i32, RESOLUTION[1] as i32);
 
 
             if debug { println!(" light calculation time 5 : {}ms", clock.millis_since_benchmark() ) }
 
-            render::gl::Disable(render::gl::BLEND);
-
-
-
-            render::gl::ActiveTexture(gl::TEXTURE1);
-            render::gl::BindTexture(gl::TEXTURE_2D, lightmap_texture);
-            gl::CopyTexSubImage2D(gl::TEXTURE_2D, 0, 0, 0, 0, 0, RESOLUTION[0] as i32, RESOLUTION[1] as i32);
             
 
-            if debug { println!(" light calculation time 6 : {}ms", clock.millis_since_benchmark() ) }
+
+
+
+
+
+
+
+
+
+            
+
 
             // Configure program for tiles and Draw...
             render::gl::UseProgram(tile_shader_program);

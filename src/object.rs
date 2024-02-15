@@ -81,7 +81,6 @@ pub struct Projectile{
     team : enums::Affiliation,
 
     color : Vec3,
-
     light : enums::ProjectileLight,
 
 
@@ -108,8 +107,30 @@ impl Projectile {
         }
     }
 
-    pub fn get_drawdata(&self){
+    // Triangle Fan
+    pub fn get_drawdata(&self) -> Vec<f32>{
 
+        let mut vertices : Vec<f32> = Vec::new();
+        const DIVISIONS : i32 = 6;
+        const OFFSET : f32 = std::f32::consts::PI*2.0 / DIVISIONS as f32;
+
+        vertices.extend(self.pos.to_array());
+
+        for i in 0..DIVISIONS{
+            let angle = OFFSET*i as f32;
+            let vertex = self.pos.plus(&Vec2::new(angle.cos()*self.radius, angle.sin()*self.radius));
+            vertices.extend(vertex.to_array());
+
+        }
+
+        vertices
+
+        
+
+    }
+
+    pub fn update(&mut self, dt : f32){
+        self.pos = self.pos.plus(&self.direction.mult(self.speed*dt));
     }
 
 
@@ -373,7 +394,7 @@ impl Player {
 
     ];
 
-        Player { pos : pos, size : size, depth : 0.0, texture_id : 2, vel : Vec2::new(0.0,0.0),edges:edges, speed:0.5 }
+        Player { pos : pos, size : size, depth : 0.0, texture_id : 5, vel : Vec2::new(0.0,0.0),edges:edges, speed:0.5 }
     }
 
     pub fn get_perspective( &self ) -> [f32;2]{

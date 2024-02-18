@@ -1,9 +1,11 @@
 
 
+use std::prelude;
+
 // Libs
 use colored::Colorize;
 
-use crate::object::{Light, Vec2, Vec3};
+use crate::object::{Light, Projectile, Vec2, Vec3};
 
 // Locals
 mod render;
@@ -30,7 +32,7 @@ fn main() {
 
     // Back end init
     const RESOLUTION: [u32;2] = [1920,1080];
-    const FULLSCREEN : bool = false;
+    const FULLSCREEN : bool = true;
 
     println!("{}","Starting SDL context and video subsys...".green().italic());
     let sdl_context = render::sdl2::init().unwrap();
@@ -56,6 +58,8 @@ fn main() {
 
     let mut tile_shader_program : u32 = 0;
     let mut lightmap_shader_program : u32 = 0;
+    let mut simple_lightmap_shader_program : u32 = 0;
+    let mut circle_shader_program : u32 = 0;
 
     let mut texture_ids = Vec::new();
     let mut lightmap_texture : u32 = 0;
@@ -95,6 +99,26 @@ fn main() {
         let tile_vertex_shader_source = render::load_shader("tile_vertex".to_owned());
         let tile_fragment_shader_source = render::load_shader("tile_fragment".to_owned());
         tile_shader_program = render::create_shader_program(tile_vertex_shader_source, tile_fragment_shader_source);
+
+
+        // Simple Lightmap and circle programs
+        let simple_lightmap_fragment_shader_source = render::load_shader("simple_lightmap_fragment".to_owned());
+        let simple_lightmap_vertex_shader_source = render::load_shader("simple_lightmap_vertex".to_owned());
+        simple_lightmap_shader_program = render::create_shader_program(simple_lightmap_vertex_shader_source, simple_lightmap_fragment_shader_source);
+
+
+        let circle_fragment_shader_source = render::load_shader("circle_fragment".to_owned());
+        let circle_vertex_shader_source = render::load_shader("circle_vertex".to_owned());
+        circle_shader_program = render::create_shader_program(circle_vertex_shader_source, circle_fragment_shader_source);
+
+
+        // Circle drawing engine
+        render::gl::BindVertexArray(vao[2]);
+        render::gl::BindBuffer(render::gl::ARRAY_BUFFER, vbo[2]);
+        render::init_circle_vertattribs();
+
+
+
 
 
 
@@ -159,7 +183,7 @@ fn main() {
     let mut lights : Vec<Light> = Vec::new();
 
     // Player's Light
-    lights.push(object::Light::new(Vec2::new(0.0, 0.0), Vec3::new(1.0, 0.5, 0.1), 0.5, 0.4));
+    lights.push(object::Light::new(Vec2::new(0.0, 0.0), Vec3::new(1.0, 0.9, 0.9), 0.5, 0.4));
 
     let mut rng = rand::thread_rng();
     // Create n lights
@@ -178,6 +202,8 @@ fn main() {
     // Time Trackers
     let mut time: f64 = 0.0;
     let mut clock : object::Clock = object::Clock::new();
+
+    let mut projectile_test : object::Projectile = object::Projectile::new(Vec2::new(0.5,0.5), Vec2::new(1.0, 1.0), 50.0, 25.0, 0.025, Vec3::new(1.0, 0.0, 0.0), enums::ProjectileLight::None, enums::Affiliation::Player);
 
     // Player 
     let mut player = object::Player::new(object::Vec2::new(2.00, 2.00), object::Vec2::new(0.09, 0.09));
@@ -256,6 +282,11 @@ fn main() {
 
 
 
+
+
+            
+
+
             if debug { println!(" light calculation time 4 : {}ms", clock.millis_since_benchmark() ) }
 
 
@@ -294,6 +325,7 @@ fn main() {
 
             }
 
+
             render::gl::DrawArrays(gl::TRIANGLES, 0, vertex_count);
             render::gl::Disable(render::gl::BLEND);
             render::gl::ActiveTexture(gl::TEXTURE1);
@@ -325,8 +357,8 @@ fn main() {
             render::gl::ActiveTexture(gl::TEXTURE0);
 
             // Send Perspective to shader
-            let perspective_pos = gl::GetUniformLocation(tile_shader_program, std::ffi::CString::new("perspective").expect("CString::new failed").as_ptr());
-            render::gl::Uniform2f(perspective_pos, perspective[0], perspective[1]);
+            let tile_perspective_pos = gl::GetUniformLocation(tile_shader_program, std::ffi::CString::new("perspective").expect("CString::new failed").as_ptr());
+            render::gl::Uniform2f(tile_perspective_pos, perspective[0], perspective[1]);
             let tile_resolution_pos = render::gl::GetUniformLocation(tile_shader_program, std::ffi::CString::new("window_resolution").expect("CString::new failed").as_ptr());
             render::gl::Uniform2f(tile_resolution_pos, RESOLUTION[0] as f32, RESOLUTION[1] as f32);
 
@@ -356,6 +388,28 @@ fn main() {
             render::gl::BufferData(render::gl::ARRAY_BUFFER,  (vertex_data.len() * std::mem::size_of::<f32>()) as isize, vertex_data.as_ptr().cast(), render::gl::DYNAMIC_DRAW);
             render::gl::DrawArrays(gl::TRIANGLES, 0, (vertex_data.len()/5) as i32); 
 
+            
+
+
+
+            let mut projectile_data = projectile_test.get_drawdata();
+            //println!("{} {} {} {}", projectile_data[0], projectile_data[1], projectile_data[2], projectile_data[3]);
+            gl::UseProgram(circle_shader_program);
+
+            // Draw Projectiles
+            let circle_perspective_pos = gl::GetUniformLocation(circle_shader_program, std::ffi::CString::new("perspective").expect("CString::new failed").as_ptr() );
+            gl::Uniform2f(circle_perspective_pos, perspective[0] as f32, perspective[1] as f32);
+            let circle_resolution_pos = gl::GetUniformLocation(circle_shader_program, std::ffi::CString::new("window_resolution").expect("CString::new failed").as_ptr() );
+            gl::Uniform2f(circle_resolution_pos, RESOLUTION[0] as f32, RESOLUTION[1] as f32);
+
+            gl::BindVertexArray(vao[2]);
+            gl::BindBuffer(gl::ARRAY_BUFFER, vbo[2]);
+            gl::BufferData(gl::ARRAY_BUFFER, (std::mem::size_of::<f32>()*projectile_data.len()) as isize, projectile_data.as_mut_ptr().cast(), gl::DYNAMIC_DRAW);
+            gl::DrawArrays(gl::TRIANGLE_FAN, 0, (projectile_data.len()/5) as i32);
+
+            projectile_test.direction = player.pos.minus(&projectile_test.pos);
+            projectile_test.update(dt as f32);
+            
 
             // Window refresh and fps counter
             let fps = 1.0/dt;

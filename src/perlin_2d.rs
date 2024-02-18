@@ -9,7 +9,9 @@ pub struct NoiseMap2D {
 }
 
 fn dot(a : &[f64 ; 2], b : &[f64 ; 2] ) -> f64 {
+
     a[0] * b[0] + a[1] * b[1]
+
 }
 
 fn smoother_step(d1 : f64, d2 : f64, w : f64) -> f64 {

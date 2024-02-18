@@ -76,6 +76,12 @@ pub unsafe fn init_circle_vertattribs() {
     
     gl::EnableVertexAttribArray(1);
 
+}
+
+pub unsafe fn init_simple_lightmap_vertattribs(){
+
+    //
+
 
 
 

@@ -31,6 +31,18 @@ impl Vec2 {
 
     }
 
+    pub fn get_normalized(&self) -> Vec2{
+
+        let magnitude = self.get_magnitude();
+
+        if magnitude > 0.0{
+            self.div(magnitude)
+        }
+        else{
+            Vec2::new(0.0,0.0)
+        }
+    }
+
     pub fn plus (&self, additive : &Vec2 ) -> Vec2 {
         Vec2::new(self.x + additive.x, self.y + additive.y)
     }
@@ -42,6 +54,11 @@ impl Vec2 {
     pub fn mult (&self, multiplier : f32) -> Vec2 {
         Vec2::new(self.x*multiplier, self.y*multiplier)
     }
+
+    pub fn div (&self, divisor : f32) -> Vec2 {
+        Vec2::new(self.x/divisor, self.y/divisor)
+    }
+
 
     pub fn distance_to(&self, target : &Vec2 ) -> f32 {
         ((self.x-target.x).powi(2)+(self.y-target.y).powi(2)).sqrt()
@@ -72,8 +89,8 @@ impl PartialEq for Vec2 {
 
 pub struct Projectile{
 
-    pos : Vec2,
-    direction : Vec2,
+    pub pos : Vec2,
+    pub direction : Vec2,
     
     speed : f32,
     damage : f32,
@@ -111,15 +128,17 @@ impl Projectile {
     pub fn get_drawdata(&self) -> Vec<f32>{
 
         let mut vertices : Vec<f32> = Vec::new();
-        const DIVISIONS : i32 = 6;
+        const DIVISIONS : i32 = 12;
         const OFFSET : f32 = std::f32::consts::PI*2.0 / DIVISIONS as f32;
 
         vertices.extend(self.pos.to_array());
+        vertices.extend(self.color.to_array());
 
-        for i in 0..DIVISIONS{
+        for i in 0..DIVISIONS+1{
             let angle = OFFSET*i as f32;
             let vertex = self.pos.plus(&Vec2::new(angle.cos()*self.radius, angle.sin()*self.radius));
             vertices.extend(vertex.to_array());
+            vertices.extend(self.color.to_array());
 
         }
 
@@ -130,7 +149,7 @@ impl Projectile {
     }
 
     pub fn update(&mut self, dt : f32){
-        self.pos = self.pos.plus(&self.direction.mult(self.speed*dt));
+        self.pos = self.pos.plus(&self.direction.get_normalized().mult(self.speed/100.0*dt));
     }
 
 
@@ -593,8 +612,8 @@ impl traits::CollidingBody for Player {
             else{
                 break;
             }
+        }
 
-     }
     }
 }
 

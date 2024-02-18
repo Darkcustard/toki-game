@@ -6,10 +6,8 @@ pub enum Affiliation{
 }
 
 pub enum ProjectileLight{
-    
     None,
     Light(object::Light),
-
 }
 
 pub enum EntityLight{
@@ -18,7 +16,6 @@ pub enum EntityLight{
 }
 
 pub enum IntersectionResult {
-
     Invalid,
     Valid(object::Vec2),
 

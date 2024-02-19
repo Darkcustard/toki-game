@@ -46,6 +46,50 @@ pub unsafe fn init_vbo_array() -> [u32;4]{
 
 }
 
+pub unsafe fn init_framebuffers_and_textures( framebuffers : &mut [u32;4], textures : &mut [u32;4], RESOLUTION : [u32;2] ) {
+
+    // Create Texture and new framebuffer
+    gl::GenTextures(4, textures.as_mut_ptr());
+    gl::GenFramebuffers(4, framebuffers.as_mut_ptr());
+
+
+    for i in 0..textures.len(){
+
+        let texture = textures[i];
+
+        // Init Texture
+        gl::BindTexture(gl::TEXTURE_2D, texture);
+        gl::TexImage2D(gl::TEXTURE_2D, 0, gl::RGBA as i32, RESOLUTION[0] as i32, RESOLUTION[1] as i32, 0, gl::RGBA, gl::UNSIGNED_BYTE, std::ptr::null());
+        gl::TexParameteri(gl::TEXTURE_2D, gl::TEXTURE_MIN_FILTER, gl::LINEAR as i32);
+        gl::TexParameteri(gl::TEXTURE_2D, gl::TEXTURE_MAG_FILTER, gl::LINEAR as i32);
+
+        // Attach Frame Buffer to Texture
+        gl::BindFramebuffer(gl::FRAMEBUFFER, framebuffers[i]);
+        gl::FramebufferTexture2D(gl::FRAMEBUFFER, gl::COLOR_ATTACHMENT0, gl::TEXTURE_2D, texture, 0);
+
+    }
+
+
+}
+
+pub unsafe fn init_light_multiplier_vertattribs() {
+
+    gl::VertexAttribPointer(
+        0, 
+        2,
+        gl::FLOAT,
+        gl::FALSE,
+        (2*std::mem::size_of::<f32>()) as i32,
+        0 as *const _,
+
+    );
+
+    gl::EnableVertexAttribArray(0);
+
+}
+
+
+
 pub unsafe fn init_circle_vertattribs() {
 
     // X, Y
@@ -335,6 +379,8 @@ pub fn load_image_to_buffer( path : String ) -> (Vec<f32>, u32, u32) {
     (pixels, width, height)
 
 }
+
+
 
 pub unsafe fn load_textures( texture_paths : Vec<String> ) -> Vec<u32> {
 

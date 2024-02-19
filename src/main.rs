@@ -54,16 +54,17 @@ fn main() {
     // Variable Initialization
     let mut vao: [u32;4] = [0,0,0,0];
     let mut vbo: [u32;4] = [0,0,0,0];
-    let mut light_pbo = 0;
-
+    let mut fbo: [u32;4] = [0,0,0,0]; // 0 is environment, 1 is lighting data.
+    let mut pipeline_textures : [u32;4] = [0,0,0,0]; // 0 is environment, 1 is lighting data.
+    let screen_space : [f32;12] = [-1.0, 1.0, 1.0, 1.0, -1.0, -1.0, -1.0, -1.0, 1.0, 1.0, 1.0, -1.0];
+    
     let mut tile_shader_program : u32 = 0;
-    let mut lightmap_shader_program : u32 = 0;
-    let mut simple_lightmap_shader_program : u32 = 0;
+    let mut shadowcast_shader_program : u32 = 0;
+    let mut simple_light_shader_program : u32 = 0;
     let mut circle_shader_program : u32 = 0;
+    let mut light_multiplier_program : u32 = 0;
 
     let mut texture_ids = Vec::new();
-    let mut lightmap_texture : u32 = 0;
-    let mut lightmap_framebuffer : u32 = 0;
     
 
     println!("{}","Building Shaders...".green().italic());
@@ -92,38 +93,38 @@ fn main() {
         render::gl::BindBuffer(render::gl::ARRAY_BUFFER, vbo[0]);
         render::init_tex_vertattribs();
 
+        // Generate Framebuffers and textures for GPU pipeline
+        render::init_framebuffers_and_textures(&mut fbo, &mut pipeline_textures, RESOLUTION);
+        
 
 
-
-        // Texture Drawing Program
+        // Load and compile Shaders
         let tile_vertex_shader_source = render::load_shader("tile_vertex".to_owned());
         let tile_fragment_shader_source = render::load_shader("tile_fragment".to_owned());
         tile_shader_program = render::create_shader_program(tile_vertex_shader_source, tile_fragment_shader_source);
 
-
-        // Simple Lightmap and circle programs
-        let simple_lightmap_fragment_shader_source = render::load_shader("simple_lightmap_fragment".to_owned());
-        let simple_lightmap_vertex_shader_source = render::load_shader("simple_lightmap_vertex".to_owned());
-        simple_lightmap_shader_program = render::create_shader_program(simple_lightmap_vertex_shader_source, simple_lightmap_fragment_shader_source);
+        let simple_lightmap_fragment_shader_source = render::load_shader("simple_light_fragment".to_owned());
+        let simple_lightmap_vertex_shader_source = render::load_shader("simple_light_vertex".to_owned());
+        simple_light_shader_program = render::create_shader_program(simple_lightmap_vertex_shader_source, simple_lightmap_fragment_shader_source);
 
 
         let circle_fragment_shader_source = render::load_shader("circle_fragment".to_owned());
         let circle_vertex_shader_source = render::load_shader("circle_vertex".to_owned());
         circle_shader_program = render::create_shader_program(circle_vertex_shader_source, circle_fragment_shader_source);
 
+        let shadowcast_vertex_shader_source = render::load_shader("shadowcast_vertex".to_owned());
+        let shadowcast_fragment_shader_source = render::load_shader("shadowcast_fragment".to_owned());
+        shadowcast_shader_program = render::create_shader_program(shadowcast_vertex_shader_source, shadowcast_fragment_shader_source);
 
-        // Circle drawing engine
+        let light_multiplier_vertex_shader_source = render::load_shader("light_multiplier_vertex".to_owned());
+        let light_multiplier_fragment_shader_source = render::load_shader("light_multiplier_fragment".to_owned());
+        light_multiplier_program = render::create_shader_program(light_multiplier_vertex_shader_source, light_multiplier_fragment_shader_source);
+
+
+        // Circle drawing init
         render::gl::BindVertexArray(vao[2]);
         render::gl::BindBuffer(render::gl::ARRAY_BUFFER, vbo[2]);
         render::init_circle_vertattribs();
-
-
-
-
-
-
-
-        // Lighting Engine
 
         // Configure Lighting VAO [1]
         render::gl::BindVertexArray(vao[1]);
@@ -133,31 +134,30 @@ fn main() {
         let dummy_data: Vec<f32> = vec!(0.0; 1000000);
         gl::BufferData(gl::ARRAY_BUFFER, (dummy_data.len()*std::mem::size_of::<f32>()) as isize, dummy_data.as_ptr().cast(), gl::DYNAMIC_DRAW);
 
-        
+
+        // Configure light multiplier Buffer and VAO
+        render::gl::BindVertexArray(vao[3]);
+        render::gl::BindBuffer(render::gl::ARRAY_BUFFER, vbo[3]);
+        render::init_light_multiplier_vertattribs();
 
 
 
 
 
-        // Create Texture and new framebuffer
-        render::gl::GenTextures(1, &mut lightmap_texture);
-        render::gl::GenFramebuffers(1, &mut lightmap_framebuffer);
+        // // Create Texture and new framebuffer
+        // render::gl::GenTextures(1, &mut lightmap_texture);
+        // render::gl::GenFramebuffers(1, &mut lightmap_framebuffer);
 
-        // Init Texture
-        render::gl::BindTexture(render::gl::TEXTURE_2D, lightmap_texture);
-        render::gl::TexImage2D(render::gl::TEXTURE_2D, 0, render::gl::RGBA as i32, RESOLUTION[0] as i32, RESOLUTION[1] as i32, 0, render::gl::RGBA, render::gl::UNSIGNED_BYTE, std::ptr::null());
-        render::gl::TexParameteri(render::gl::TEXTURE_2D, render::gl::TEXTURE_MIN_FILTER, render::gl::LINEAR as i32);
-        render::gl::TexParameteri(render::gl::TEXTURE_2D, render::gl::TEXTURE_MAG_FILTER, render::gl::LINEAR as i32);
+        // // Init Texture
+        // render::gl::BindTexture(render::gl::TEXTURE_2D, lightmap_texture);
+        // render::gl::TexImage2D(render::gl::TEXTURE_2D, 0, render::gl::RGBA as i32, RESOLUTION[0] as i32, RESOLUTION[1] as i32, 0, render::gl::RGBA, render::gl::UNSIGNED_BYTE, std::ptr::null());
+        // render::gl::TexParameteri(render::gl::TEXTURE_2D, render::gl::TEXTURE_MIN_FILTER, render::gl::LINEAR as i32);
+        // render::gl::TexParameteri(render::gl::TEXTURE_2D, render::gl::TEXTURE_MAG_FILTER, render::gl::LINEAR as i32);
 
+        // // Attach Frame Buffer to Texture
+        // render::gl::BindFramebuffer(render::gl::FRAMEBUFFER, lightmap_framebuffer);
+        // render::gl::FramebufferTexture2D(render::gl::FRAMEBUFFER, render::gl::COLOR_ATTACHMENT0, render::gl::TEXTURE_2D, lightmap_texture, 0);
 
-        // Attach Frame Buffer to Texture
-        render::gl::BindFramebuffer(render::gl::FRAMEBUFFER, lightmap_framebuffer);
-        render::gl::FramebufferTexture2D(render::gl::FRAMEBUFFER, render::gl::COLOR_ATTACHMENT0, render::gl::TEXTURE_2D, lightmap_texture, 0);
-
-        // Build Shader Program
-        let lightmap_vertex_shader_source = render::load_shader("lightmap_vertex".to_owned());
-        let lightmap_fragment_shader_source = render::load_shader("lightmap_fragment".to_owned());
-        lightmap_shader_program = render::create_shader_program(lightmap_vertex_shader_source, lightmap_fragment_shader_source);
         //render::gl::UseProgram(lightmap_shader_program);
 
 
@@ -266,25 +266,20 @@ fn main() {
             if debug { println!(" light calculation time 1 : {}ms", clock.millis_since_benchmark() ) }
             
             // Configure program for lightmap and Draw...
-            render::gl::UseProgram(lightmap_shader_program);
+            render::gl::UseProgram(shadowcast_shader_program);
             render::gl::BindVertexArray(vao[1]);
             render::gl::BindBuffer(gl::ARRAY_BUFFER, vbo[1]);
-            render::gl::BindFramebuffer(render::gl::FRAMEBUFFER, lightmap_framebuffer);
-            render::gl::ClearColor(0.2, 0.2, 0.2, 1.0);
+            render::gl::BindFramebuffer(render::gl::FRAMEBUFFER, fbo[1]);
+            render::gl::ClearColor(0.1, 0.1, 0.1, 1.0);
             render::gl::Clear(gl::DEPTH_BUFFER_BIT);
             render::gl::Clear(render::gl::COLOR_BUFFER_BIT);
-            let lightmap_perspective_pos = gl::GetUniformLocation(lightmap_shader_program, std::ffi::CString::new("perspective").expect("CString::new failed").as_ptr());
+            let lightmap_perspective_pos = gl::GetUniformLocation(shadowcast_shader_program, std::ffi::CString::new("perspective").expect("CString::new failed").as_ptr());
             render::gl::Uniform2f(lightmap_perspective_pos, perspective[0], perspective[1]);
-            let lightmap_resolution_pos = render::gl::GetUniformLocation(lightmap_shader_program, std::ffi::CString::new("window_resolution").expect("CString::new failed").as_ptr());
+            let lightmap_resolution_pos = render::gl::GetUniformLocation(shadowcast_shader_program, std::ffi::CString::new("window_resolution").expect("CString::new failed").as_ptr());
             render::gl::Uniform2f(lightmap_resolution_pos, RESOLUTION[0] as f32, RESOLUTION[1] as f32);
             render::gl::Enable(render::gl::BLEND);
             render::gl::BlendFunc(render::gl::SRC_ALPHA, render::gl::ONE);
 
-
-
-
-
-            
 
 
             if debug { println!(" light calculation time 4 : {}ms", clock.millis_since_benchmark() ) }
@@ -329,7 +324,7 @@ fn main() {
             render::gl::DrawArrays(gl::TRIANGLES, 0, vertex_count);
             render::gl::Disable(render::gl::BLEND);
             render::gl::ActiveTexture(gl::TEXTURE1);
-            render::gl::BindTexture(gl::TEXTURE_2D, lightmap_texture);
+            render::gl::BindTexture(gl::TEXTURE_2D, pipeline_textures[1]);
             gl::CopyTexSubImage2D(gl::TEXTURE_2D, 0, 0, 0, 0, 0, RESOLUTION[0] as i32, RESOLUTION[1] as i32);
 
 
@@ -342,18 +337,11 @@ fn main() {
 
 
 
-
-
-
-
-            
-
-
             // Configure program for tiles and Draw...
             render::gl::UseProgram(tile_shader_program);
             render::gl::BindVertexArray(vao[0]);
             render::gl::BindBuffer(render::gl::ARRAY_BUFFER, vbo[0]);
-            render::gl::BindFramebuffer(render::gl::FRAMEBUFFER, 0);
+            render::gl::BindFramebuffer(render::gl::FRAMEBUFFER, fbo[0]);
             render::gl::ActiveTexture(gl::TEXTURE0);
 
             // Send Perspective to shader
@@ -372,7 +360,6 @@ fn main() {
                 
                 // Make sure uniforms are set
                 gl::Uniform1i(gl::GetUniformLocation(tile_shader_program, std::ffi::CString::new("tile_texture").expect("CString::new failed").as_ptr()), 0);
-                gl::Uniform1i(gl::GetUniformLocation(tile_shader_program, std::ffi::CString::new("light_texture").expect("CString::new failed").as_ptr()), 1);
 
                 render::gl::BufferData(render::gl::ARRAY_BUFFER,  (vertex_data.len() * std::mem::size_of::<f32>()) as isize, vertex_data.as_ptr() as *const std::ffi::c_void, render::gl::STATIC_DRAW);
 
@@ -397,6 +384,8 @@ fn main() {
             gl::UseProgram(circle_shader_program);
 
             // Draw Projectiles
+
+            // Send Uniforms
             let circle_perspective_pos = gl::GetUniformLocation(circle_shader_program, std::ffi::CString::new("perspective").expect("CString::new failed").as_ptr() );
             gl::Uniform2f(circle_perspective_pos, perspective[0] as f32, perspective[1] as f32);
             let circle_resolution_pos = gl::GetUniformLocation(circle_shader_program, std::ffi::CString::new("window_resolution").expect("CString::new failed").as_ptr() );
@@ -409,7 +398,38 @@ fn main() {
 
             projectile_test.direction = player.pos.minus(&projectile_test.pos);
             projectile_test.update(dt as f32);
+
+            // Send environment to texture
+            render::gl::ActiveTexture(render::gl::TEXTURE0);
+            render::gl::BindTexture(gl::TEXTURE_2D, pipeline_textures[0]);
+            gl::CopyTexSubImage2D(gl::TEXTURE_2D, 0, 0, 0, 0, 0, RESOLUTION[0] as i32, RESOLUTION[1] as i32);
             
+            
+
+            render::gl::UseProgram(light_multiplier_program);
+            render::gl::BindFramebuffer(render::gl::FRAMEBUFFER, 0);
+            render::gl::BindBuffer(render::gl::ARRAY_BUFFER, vbo[3]);
+            render::gl::BindVertexArray(vao[3]);
+            
+            gl::Uniform1i(gl::GetUniformLocation(light_multiplier_program, std::ffi::CString::new("environment_texture").expect("CString::new failed").as_ptr()), 0);
+            gl::Uniform1i(gl::GetUniformLocation(light_multiplier_program, std::ffi::CString::new("light_texture").expect("CString::new failed").as_ptr()), 1);
+            let light_multiplier_resolution_pos = render::gl::GetUniformLocation(light_multiplier_program, std::ffi::CString::new("window_resolution").expect("CString::new failed").as_ptr());
+            render::gl::Uniform2f(light_multiplier_resolution_pos, RESOLUTION[0] as f32, RESOLUTION[1] as f32);
+            
+            
+            render::gl::BufferData(render::gl::ARRAY_BUFFER, (screen_space.len()*std::mem::size_of::<f32>()) as isize, screen_space.as_ptr().cast(), render::gl::DYNAMIC_DRAW);
+            render::gl::DrawArrays(render::gl::TRIANGLES, 0, (screen_space.len()/2) as i32);
+
+
+
+
+
+
+
+
+
+
+
 
             // Window refresh and fps counter
             let fps = 1.0/dt;

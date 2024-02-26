@@ -202,11 +202,17 @@ impl CollidingBody for Projectile{
 
                     if normal.x == 0.0{
                         self.pos = Vec2::new(self.pos.x, wall_midpoint.y + normal.y*self.radius);
-                        self.direction.y *= -1.0;
+
+                        if normal.y.signum() != self.direction.y.signum(){
+                            self.direction.y *= -1.0;
+                        }
                     }
                     if normal.y == 0.0{
                         self.pos = Vec2::new(wall_midpoint.x + normal.x*self.radius, self.pos.y);
-                        self.direction.x *= -1.0;
+
+                        if normal.x.signum() != self.direction.x.signum(){
+                            self.direction.x *= -1.0;
+                        }
                     }
 
                 

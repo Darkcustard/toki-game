@@ -1,6 +1,6 @@
 
 
-use std::prelude;
+use std::{f32::consts::PI, prelude};
 
 // Libs
 use colored::Colorize;
@@ -203,7 +203,33 @@ fn main() {
     let mut time: f64 = 0.0;
     let mut clock : object::Clock = object::Clock::new();
 
-    let mut projectile_test : object::Projectile = object::Projectile::new(Vec2::new(0.5,0.5), Vec2::new(1.0, 1.0), 50.0, 25.0, 0.025, Vec3::new(1.0, 0.0, 0.0), enums::ProjectileLight::None, enums::Affiliation::Player);
+
+    // Create projectiles
+    let mut projectiles : Vec<object::Projectile> = Vec::new();
+    for x in 0..500{
+
+        projectiles.push(
+
+            object::Projectile::new(
+
+                Vec2::new(rng.gen_range(0.0..5.0), rng.gen_range(0.0..5.0)),
+                Vec2::new(rng.gen_range(-5.0..5.0), rng.gen_range(-5.0..5.0)),
+                0.0,
+                //rng.gen_range(1.0..1000.0),
+                30.0,
+                //rng.gen_range(0.005..0.5),
+                0.01,
+                Vec3::new(rng.gen_range(0.0..1.0), rng.gen_range(0.0..1.0), rng.gen_range(0.0..1.0)),
+                enums::ProjectileLight::None,
+                enums::Affiliation::Enemy,
+
+            )
+
+
+        );
+
+    }
+
 
     // Player 
     let mut player = object::Player::new(object::Vec2::new(2.00, 2.00), object::Vec2::new(0.09, 0.09));
@@ -375,11 +401,10 @@ fn main() {
             render::gl::BufferData(render::gl::ARRAY_BUFFER,  (vertex_data.len() * std::mem::size_of::<f32>()) as isize, vertex_data.as_ptr().cast(), render::gl::DYNAMIC_DRAW);
             render::gl::DrawArrays(gl::TRIANGLES, 0, (vertex_data.len()/5) as i32); 
 
-            
+            //self.player.draw(&texture_ids);            
 
 
 
-            let mut projectile_data = projectile_test.get_drawdata();
             //println!("{} {} {} {}", projectile_data[0], projectile_data[1], projectile_data[2], projectile_data[3]);
             gl::UseProgram(circle_shader_program);
 
@@ -393,17 +418,44 @@ fn main() {
 
             gl::BindVertexArray(vao[2]);
             gl::BindBuffer(gl::ARRAY_BUFFER, vbo[2]);
-            gl::BufferData(gl::ARRAY_BUFFER, (std::mem::size_of::<f32>()*projectile_data.len()) as isize, projectile_data.as_mut_ptr().cast(), gl::DYNAMIC_DRAW);
-            gl::DrawArrays(gl::TRIANGLE_FAN, 0, (projectile_data.len()/5) as i32);
 
-            projectile_test.direction = player.pos.minus(&projectile_test.pos);
-            projectile_test.update(dt as f32);
+            let mut projectile_data : Vec<f32> = Vec::new();
+            let mut i = 0;
+            let projectile_count = projectiles.len();
+            
+            
+            for projectile in &mut projectiles{
+
+            
+                // let angle = ((i+1) as f32 / projectile_count as f32) * PI * 2.0;
+                // let orbital_radius = 0.25 + ((angle*10.0).sin() * 0.05) ;
+                // let desired_location = Vec2::new((angle+(time) as f32).cos()*orbital_radius, (angle+(time) as f32).sin()*orbital_radius);
+                // projectile.direction = player.center.plus(&desired_location).minus(&projectile.pos);
+
+                // if player.check_space(&event_pump){
+                //     projectile.direction = projectile.direction.mult(-1.0);
+                //     projectile.speed = 30.0 + (angle*120.0).sin()*10.0;
+                // }
+                // else{
+                //     projectile.speed = 0.0;
+                // }
+
+                projectile.update(dt as f32);
+                projectile.resolve_terrain_collisions(&current_level);
+                projectile_data.extend(projectile.get_drawdata());
+
+                i += 1;
+
+
+            }
+            
+            gl::BufferData(gl::ARRAY_BUFFER, (std::mem::size_of::<f32>()*projectile_data.len()) as isize, projectile_data.as_mut_ptr().cast(), gl::DYNAMIC_DRAW);
+            gl::DrawArrays(gl::TRIANGLES, 0, (projectile_data.len()/5) as i32);
 
             // Send environment to texture
             render::gl::ActiveTexture(render::gl::TEXTURE0);
             render::gl::BindTexture(gl::TEXTURE_2D, pipeline_textures[0]);
             gl::CopyTexSubImage2D(gl::TEXTURE_2D, 0, 0, 0, 0, 0, RESOLUTION[0] as i32, RESOLUTION[1] as i32);
-            
             
 
             render::gl::UseProgram(light_multiplier_program);

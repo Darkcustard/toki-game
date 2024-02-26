@@ -1,6 +1,18 @@
 use super::object;
 use super::enums::IntersectionResult;
 
+pub fn solve_quadratic( a : f32, b : f32, c : f32) -> object::Vec2{
+
+    let discriminant_sqrt = (b.powi(2) - 4.0 * a * c).sqrt();
+    let x1 = (-b + discriminant_sqrt) / (2.0 * a);
+    let x2 = (-b - discriminant_sqrt) / (2.0 * a);
+
+    object::Vec2::new(x1, x2)
+
+}
+
+
+
 pub fn find_segment_intersection ( edge_one : &object::Edge, edge_two : &object::Edge) -> IntersectionResult {
 
     let (x1, y1) = (edge_one.start.x, edge_one.start.y);
@@ -48,5 +60,75 @@ pub fn min_value_index_vecf32( vector : &Vec<f32> ) -> usize{
     }
 
     min_index
+
+}
+
+
+
+pub fn check_grid_segment_circle_collision( center : &object::Vec2, radius : f32, segment : &object::Edge ) -> bool {
+
+
+    let midpoint = segment.get_midpoint();
+    let half_length = segment.get_length() / 2.0;
+    let dx = segment.start.x - segment.end.x;
+    let a = center.x;
+    let b = center.y;
+
+    // Horizontal
+    if dx != 0.0{
+
+        let y = segment.start.y;
+        let delta = 4.0*a.powi(2) -4.0*(a.powi(2) + y.powi(2) -2.0*b*y + b.powi(2) - radius.powi(2));
+
+        // No possible intersection
+        if delta < 0.0{
+            false
+        }
+
+        // Possible intersection
+        else{
+            let intersection_x_values = solve_quadratic(1.0, -2.0*a, a.powi(2) + y.powi(2) -2.0*b*y + b.powi(2) - radius.powi(2));
+
+            // Distance Check
+            if (intersection_x_values.x - midpoint.x).abs() < half_length || (intersection_x_values.y - midpoint.x).abs() < half_length{
+                
+                true
+                
+            }
+            else{
+                false
+            }
+            
+        }
+
+    } 
+
+    // Vertical
+    else{
+
+        let x = segment.start.x;
+        let delta = 4.0*b.powi(2) -4.0*(a.powi(2) + x.powi(2) -2.0*a*x + b.powi(2) - radius.powi(2));
+
+        // No possible intersection
+        if delta < 0.0{
+            false
+        }
+
+        // Possible intersection
+        else{
+            let intersection_y_values = solve_quadratic(1.0, -2.0*b, a.powi(2) + x.powi(2) -2.0*a*x + b.powi(2) - radius.powi(2));
+
+            // Distance Check
+            if (intersection_y_values.x - midpoint.y).abs() < half_length || (intersection_y_values.y - midpoint.y).abs() < half_length{
+                true
+            }
+            else{
+                false
+            }
+        }
+
+    }
+
+
 
 }

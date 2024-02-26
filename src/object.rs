@@ -1,4 +1,6 @@
 
+use crate::traits::CollidingBody;
+
 use super::utility as util;
 use std::time::{SystemTime, UNIX_EPOCH};
 use super::procedural::{Level};
@@ -92,12 +94,12 @@ pub struct Projectile{
     pub pos : Vec2,
     pub direction : Vec2,
     
-    speed : f32,
+    pub speed : f32,
     damage : f32,
-    radius : f32,
+    pub radius : f32,
     team : enums::Affiliation,
 
-    color : Vec3,
+    pub color : Vec3,
     light : enums::ProjectileLight,
 
 
@@ -127,24 +129,30 @@ impl Projectile {
     // Triangle Fan
     pub fn get_drawdata(&self) -> Vec<f32>{
 
-        let mut vertices : Vec<f32> = Vec::new();
+        let mut data : Vec<f32> = Vec::new();
+        let mut circumference : Vec<Vec2> = Vec::new();
+
         const DIVISIONS : i32 = 12;
         const OFFSET : f32 = std::f32::consts::PI*2.0 / DIVISIONS as f32;
-
-        vertices.extend(self.pos.to_array());
-        vertices.extend(self.color.to_array());
 
         for i in 0..DIVISIONS+1{
             let angle = OFFSET*i as f32;
             let vertex = self.pos.plus(&Vec2::new(angle.cos()*self.radius, angle.sin()*self.radius));
-            vertices.extend(vertex.to_array());
-            vertices.extend(self.color.to_array());
+            circumference.push(vertex);
+        }
+
+        for i in 0..circumference.len()-1{
+
+            data.extend(self.pos.to_array());
+            data.extend(self.color.to_array());
+            data.extend(circumference[i].to_array());
+            data.extend(self.color.to_array());
+            data.extend(circumference[i+1].to_array());
+            data.extend(self.color.to_array());
 
         }
 
-        vertices
-
-        
+        data
 
     }
 
@@ -158,7 +166,63 @@ impl Projectile {
 }
 
 
+impl CollidingBody for Projectile{
 
+    fn get_terrain_intersections( &self, level: &Level) -> enums::CollisionDetectionData {
+
+        let mut collisions: Vec<bool> = Vec::new();
+
+        for edge in &level.wall_edge_pool{
+            if util::check_grid_segment_circle_collision(&self.pos, self.radius, edge){
+                collisions.push(true)
+            }
+            else{
+                collisions.push(false)
+            }
+        }
+
+        enums::CollisionDetectionData::CircleSegmentCollision(collisions)
+
+    }
+
+    fn resolve_terrain_collisions( &mut self,  level : &Level ) {
+
+        if let enums::CollisionDetectionData::CircleSegmentCollision(collisions) = self.get_terrain_intersections(level){
+
+            let mut i = 0;
+
+            for collision in collisions{
+
+                if collision{
+
+                    let wall = &level.wall_edge_pool[i];
+                    let normal = &level.wall_edge_normals[i];
+                    let wall_midpoint = wall.get_midpoint();
+
+
+                    if normal.x == 0.0{
+                        self.pos = Vec2::new(self.pos.x, wall_midpoint.y + normal.y*self.radius);
+                        self.direction.y *= -1.0;
+                    }
+                    if normal.y == 0.0{
+                        self.pos = Vec2::new(wall_midpoint.x + normal.x*self.radius, self.pos.y);
+                        self.direction.x *= -1.0;
+                    }
+
+                
+                }
+                i += 1;
+
+            }
+
+
+
+
+        }
+        
+    }
+
+}
 
 
 
@@ -184,7 +248,11 @@ impl Edge {
     }
 
     pub fn get_midpoint(&self) -> Vec2{
-        Vec2::new((self.start.x+self.end.x)/2.0,(self.start.y+self.start.y)/2.0)
+        Vec2::new((self.start.x+self.end.x)/2.0,(self.start.y+self.end.y)/2.0)
+    }
+
+    pub fn get_length(&self) -> f32{
+        self.start.distance_to(&self.end)
     }
 
 
@@ -389,6 +457,7 @@ pub struct Player {
 
     pub pos : Vec2,
     pub vel : Vec2,
+    pub center : Vec2,
 
     pub size : Vec2,
     pub edges : [Edge;4], 
@@ -414,12 +483,21 @@ impl Player {
 
     ];
 
-        Player { affiliation : enums::Affiliation::Player, pos : pos, size : size, depth : 0.0, texture_id : 5, vel : Vec2::new(0.0,0.0),edges:edges, speed:0.5 }
+        Player { affiliation : enums::Affiliation::Player, pos : pos, size : size, depth : 0.0, texture_id : 5, vel : Vec2::new(0.0,0.0),edges:edges, speed:0.5, center : Vec2::new(0.0, 0.0) }
     }
 
     pub fn get_perspective( &self ) -> [f32;2]{
         self.pos.plus(&Vec2::new(self.size.x, -self.size.y).mult(0.5)).to_array()
     }
+
+    // pub fn draw(&self, texture_ids : &Vec<u32> ) {
+
+    //     gl::BindTexture(gl::TEXTURE_2D, texture_ids[self.texture_id as usize]);
+    //     let vertex_data = self.get_drawdata().data;
+    //     gl::BufferData(render::gl::ARRAY_BUFFER,  (vertex_data.len() * std::mem::size_of::<f32>()) as isize, vertex_data.as_ptr().cast(), render::gl::DYNAMIC_DRAW);
+    //     gl::DrawArrays(gl::TRIANGLES, 0, (vertex_data.len()/5) as i32); 
+
+    // }
 
     pub fn get_drawdata( &self ) -> TextureRenderData {
 
@@ -484,6 +562,26 @@ impl Player {
 
     }
 
+    pub fn check_space( &mut self, event_pump : &super::render::sdl2::EventPump ) -> bool {
+
+        let mut present : bool = false;
+
+        for code in event_pump.keyboard_state().pressed_scancodes(){
+
+            let key = code.name().to_lowercase() as String;
+
+            match key.as_str() {
+
+                "space" => {present = true},
+                _ => {},
+              }
+
+          }    
+
+          present
+
+    }
+
     fn update_hitbox(&mut self){
 
         self.edges = [
@@ -492,6 +590,8 @@ impl Player {
             Edge::new(self.pos.plus(&Vec2::new(self.size.x, -self.size.y)), self.pos.plus(&Vec2::new(self.size.x, 0.0))),
             Edge::new(self.pos.plus(&Vec2::new(0.0, -self.size.y)), self.pos.plus(&Vec2::new(self.size.x, -self.size.y))),
             Edge::new(self.pos.plus(&Vec2::new(0.0, -self.size.y)), self.pos.copy()),
+
+            
 
         ]
 
@@ -503,6 +603,7 @@ impl Player {
         self.pos = self.pos.plus(&self.vel.mult(dt));
 
 
+        self.center = self.pos.plus(&Vec2::new(self.size.x/2.0, self.size.y/-2.0));
         self.update_hitbox();
 
     }
@@ -512,7 +613,7 @@ impl Player {
 
 impl traits::CollidingBody for Player {
 
-    fn get_terrain_intersections(&self, level: &Level) -> ( Vec<Vec2>, Vec<f32> ){
+    fn get_terrain_intersections(&self, level: &Level) -> enums::CollisionDetectionData{
 
         let mut transformations : Vec<Vec2> = Vec::new();
         let mut distances : Vec<f32> = Vec::new();
@@ -586,7 +687,7 @@ impl traits::CollidingBody for Player {
             }
         }
 
-    (transformations, distances)
+    enums::CollisionDetectionData::SegmentSegmentCollision((transformations, distances))
 
     }
 
@@ -598,22 +699,22 @@ impl traits::CollidingBody for Player {
         for x in 0..3{
 
             // Calculate collisions
-            let ( transformations, distances ) = self.get_terrain_intersections(level);
+            if let enums::CollisionDetectionData::SegmentSegmentCollision( (transformations, distances ) ) = self.get_terrain_intersections(level){
 
-            // Check if any need resolving
-            if !transformations.is_empty(){
+                // Check if any need resolving
+                if !transformations.is_empty(){
 
-                // Resolve best case
-                self.pos = transformations[util::min_value_index_vecf32(&distances)].copy();
-                self.update_hitbox();        
+                    // Resolve best case
+                    self.pos = transformations[util::min_value_index_vecf32(&distances)].copy();
+                    self.update_hitbox();        
 
-            }
+                }
 
-            else{
-                break;
+                else{
+                    break;
+                }
             }
         }
-
     }
 }
 

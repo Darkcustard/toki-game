@@ -21,3 +21,11 @@ pub enum IntersectionResult {
 
 }
 
+pub enum CollisionDetectionData {
+
+    SegmentSegmentCollision((Vec<object::Vec2>, Vec<f32>)),
+    CircleSegmentCollision(Vec<bool>),
+
+
+}
+

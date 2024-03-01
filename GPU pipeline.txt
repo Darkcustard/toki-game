@@ -1,14 +1,14 @@
 [ RENDERING ROUTINES ]
 
-    1. TEXTURE DRAWING
-    2. LINE DRAWING
-    3. CIRCLE DRAWING
+    1. TEXTURE DRAWING DONE
+    2. LINE DRAWING ...
+    3. CIRCLE DRAWING DONE
 
 [ TEXTURE DRAWING ]
 
-    . Characters
-    . Items
-    . Rooms
+    . Characters 
+    . Items 
+    . Rooms 
     
 
 

@@ -6,3 +6,9 @@ pub trait CollidingBody {
     fn get_terrain_intersections( &self, level: &Level) -> enums::CollisionDetectionData;
     fn resolve_terrain_collisions( &mut self,  level : &Level );
 }
+
+pub trait DefaultEnemy {
+
+
+        
+}

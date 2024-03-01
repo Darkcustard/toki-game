@@ -6,3 +6,4 @@ Items and Loot pools
 minibosses and bosses
 Map Generation
 Menu and UI elements
+Optimization Benchmarking tools

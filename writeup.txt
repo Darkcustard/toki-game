@@ -9,8 +9,6 @@
 # CAMERA
 
     - Top Down
-    - Centered on room not character
-
 
 # DUNGEONS
 

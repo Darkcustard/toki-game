@@ -5,7 +5,7 @@ use std::{f32::consts::PI, prelude};
 // Libs
 use colored::Colorize;
 
-use crate::object::{Light, Projectile, Vec2, Vec3};
+use crate::{object::{Light, Projectile, Vec2, Vec3}, projectile_modifiers::SplitModifier};
 
 // Locals
 mod render;
@@ -15,6 +15,7 @@ mod perlin_2d;
 mod procedural;
 mod enums;
 mod traits;
+mod projectile_modifiers;
 
 
 use traits::CollidingBody;
@@ -206,29 +207,29 @@ fn main() {
 
     // Create projectiles
     let mut projectiles : Vec<object::Projectile> = Vec::new();
-    for x in 0..500{
+    // for x in 0..500{
 
-        projectiles.push(
+    //     projectiles.push(
 
-            object::Projectile::new(
+    //         object::Projectile::new(
 
-                Vec2::new(rng.gen_range(0.0..5.0), rng.gen_range(0.0..5.0)),
-                Vec2::new(rng.gen_range(-5.0..5.0), rng.gen_range(-5.0..5.0)),
-                0.0,
-                //rng.gen_range(1.0..1000.0),
-                30.0,
-                //rng.gen_range(0.005..0.5),
-                0.01,
-                Vec3::new(rng.gen_range(0.0..1.0), rng.gen_range(0.0..1.0), rng.gen_range(0.0..1.0)),
-                enums::ProjectileLight::None,
-                enums::Affiliation::Enemy,
+    //             Vec2::new(rng.gen_range(0.0..5.0), rng.gen_range(0.0..5.0)),
+    //             Vec2::new(rng.gen_range(-5.0..5.0), rng.gen_range(-5.0..5.0)),
+    //             0.0,
+    //             //rng.gen_range(1.0..1000.0),
+    //             30.0,
+    //             //rng.gen_range(0.005..0.5),
+    //             rng.gen_range(0.01..0.1),
+    //             Vec3::new(rng.gen_range(0.0..1.0), rng.gen_range(0.0..1.0), rng.gen_range(0.0..1.0)),
+    //             enums::ProjectileLight::None,
+    //             enums::Affiliation::Enemy,
 
-            )
+    //         )
 
 
-        );
+    //     );
 
-    }
+    // }
 
 
     // Player 
@@ -422,32 +423,153 @@ fn main() {
             let mut projectile_data : Vec<f32> = Vec::new();
             let mut i = 0;
             let projectile_count = projectiles.len();
-            
-            
-            for projectile in &mut projectiles{
 
+            let mouse_dir = player.get_mouse_position(&event_pump, &RESOLUTION);
+
+            if player.get_mouse_buttons(&event_pump).1{
+                projectiles = Vec::new();
+            }
+
+            if clock.tick % 5 == 0{
+                if player.get_mouse_buttons(&event_pump).0{
+
+                    projectiles.push(
+
+                        object::Projectile::new(
+
+                        player.center.copy(),
+                        mouse_dir,
+                        0.0,
+                        //rng.gen_range(1.0..1000.0),
+                        150.0,
+                        //rng.gen_range(0.005..0.5),
+                        rng.gen_range(0.01..0.05),
+                        Vec3::new(rng.gen_range(0.0..1.0), rng.gen_range(0.0..1.0), rng.gen_range(0.0..1.0)),
+                        enums::ProjectileLight::None,
+                        enums::Affiliation::Enemy,
+                        vec!(
+                            
+                            enums::ProjectileModifier::Default(projectile_modifiers::DefaultModifier::new()),
+                            enums::ProjectileModifier::Split(projectile_modifiers::SplitModifier::new(
+                                
+                                1,20,1.0,vec!(enums::ProjectileModifier::Default(projectile_modifiers::DefaultModifier::new())
+                            
+                            ))),
+
+                            //enums::ProjectileModifier::Bounce(projectile_modifiers::BounceModifier::new(2)),
+                            
+                            ),
+                        )
+                    )
+                }
+            }
             
-                // let angle = ((i+1) as f32 / projectile_count as f32) * PI * 2.0;
-                // let orbital_radius = 0.25 + ((angle*10.0).sin() * 0.05) ;
-                // let desired_location = Vec2::new((angle+(time) as f32).cos()*orbital_radius, (angle+(time) as f32).sin()*orbital_radius);
-                // projectile.direction = player.center.plus(&desired_location).minus(&projectile.pos);
+            let mut projectiles_to_remove : Vec<usize> = Vec::new();
+            let mut projectiles_to_split : Vec<usize> = Vec::new();
 
-                // if player.check_space(&event_pump){
-                //     projectile.direction = projectile.direction.mult(-1.0);
-                //     projectile.speed = 30.0 + (angle*120.0).sin()*10.0;
-                // }
-                // else{
-                //     projectile.speed = 0.0;
-                // }
+            let mut removed = 0;
 
+            // Update projectiles
+            for i in 0..projectiles.len(){
+            
+                let projectile = &mut projectiles[i];
                 projectile.update(dt as f32);
                 projectile.resolve_terrain_collisions(&current_level);
+
+                // Modifier flags
+                let mut mod_split : bool = false;
+
+                // Handle modifiers
+                for modifier in &mut projectile.modifiers{
+
+                    match modifier{
+
+                        enums::ProjectileModifier::Split(split_modifier) => { 
+                            if split_modifier.scheduled{
+                                mod_split = true;
+                                split_modifier.scheduled = false;
+                            };
+                        }
+
+                        _ => {}
+                    }
+                }
+
+                // Handle modifier flags
+                if mod_split{ projectiles_to_split.push(i) }
+
+
+
+
+                if !projectile.alive { projectiles_to_remove.push(i) }
                 projectile_data.extend(projectile.get_drawdata());
 
-                i += 1;
-
-
             }
+
+
+
+
+            // Handle projectile splitting
+            let mut new_projectiles : Vec<Projectile> = Vec::new();
+
+            for index in projectiles_to_split{
+
+                let projectile = &projectiles[index];
+                let mut split_modifier: SplitModifier = SplitModifier::new(0, 0,0.0, Vec::new());
+                
+                // Access split modifier to acquire split data
+                for modifier in &projectile.modifiers{
+
+                    match modifier{
+
+                        enums::ProjectileModifier::Split(x) => { 
+                            split_modifier = x.copy();
+                        }
+
+                        _ => {}
+                    }
+                }
+
+                let fragment_count = split_modifier.fragments;
+                let increment = std::f32::consts::PI*2.0 / fragment_count as f32;
+                
+
+                // Create new projectiles
+                for i in 0..fragment_count{
+
+                    let angle = increment * i as f32;
+                    
+                    new_projectiles.push(Projectile::new( 
+
+                        projectile.pos.copy(),
+                        Vec2::new(angle.cos(), angle.sin()),
+                        projectile.damage,
+                        projectile.speed,
+                        projectile.radius * split_modifier.radius_coeff,
+                        projectile.color.copy(),
+                        projectile.light.copy(),
+                        projectile.team.copy(),
+                        split_modifier.get_mutated_child_modifiers(),
+
+                        
+                        )
+                    )
+                    
+
+                }
+            }
+
+            projectiles.extend(new_projectiles);
+
+
+
+
+            // Remove projectiles
+            for i in projectiles_to_remove{
+                projectiles.remove(i-removed);
+                removed += 1
+            }
+
             
             gl::BufferData(gl::ARRAY_BUFFER, (std::mem::size_of::<f32>()*projectile_data.len()) as isize, projectile_data.as_mut_ptr().cast(), gl::DYNAMIC_DRAW);
             gl::DrawArrays(gl::TRIANGLES, 0, (projectile_data.len()/5) as i32);

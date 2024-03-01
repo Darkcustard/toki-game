@@ -1,11 +1,16 @@
 
+use sdl2::mouse;
+
+use crate::procedural;
 use crate::traits::CollidingBody;
 
 use super::utility as util;
+use std::collections::btree_map::Range;
 use std::time::{SystemTime, UNIX_EPOCH};
 use super::procedural::{Level};
 use super::enums;
 use super::traits;
+use super::render::sdl2;
 
 
 
@@ -53,6 +58,10 @@ impl Vec2 {
         Vec2::new(self.x - subtractor.x, self.y - subtractor.y)
     }
 
+    pub fn div_vec2(&self, multiplier : &Vec2 ) -> Vec2{
+        Vec2::new(self.x/multiplier.x, self.y/multiplier.y)
+    }
+
     pub fn mult (&self, multiplier : f32) -> Vec2 {
         Vec2::new(self.x*multiplier, self.y*multiplier)
     }
@@ -89,20 +98,20 @@ impl PartialEq for Vec2 {
 }
 
 
+
 pub struct Projectile{
 
     pub pos : Vec2,
     pub direction : Vec2,
-    
-    pub speed : f32,
-    damage : f32,
+    pub alive : bool,
     pub radius : f32,
-    team : enums::Affiliation,
-
+    pub speed : f32,
     pub color : Vec3,
-    light : enums::ProjectileLight,
+    pub modifiers : Vec<enums::ProjectileModifier>,
 
-
+    pub damage : f32,
+    pub team : enums::Affiliation,
+    pub light : enums::ProjectileLight,
 
 
 }
@@ -110,7 +119,7 @@ pub struct Projectile{
 
 impl Projectile {
 
-    pub fn new( pos : Vec2, direction : Vec2, damage : f32, speed : f32, radius : f32, color : Vec3, light : enums::ProjectileLight, team : enums::Affiliation ) -> Projectile{
+    pub fn new( pos : Vec2, direction : Vec2, damage : f32, speed : f32, radius : f32, color : Vec3, light : enums::ProjectileLight, team : enums::Affiliation, modifiers : Vec<enums::ProjectileModifier> ) -> Projectile{
 
         Projectile{
 
@@ -122,8 +131,34 @@ impl Projectile {
             color : color,
             light : light,
             team : team,
+            alive : true,
+            modifiers : modifiers,
 
         }
+    }
+
+    pub fn wall_bounce(&mut self, level : &procedural::Level, wall_id : usize) {
+
+        let wall = &level.wall_edge_pool[wall_id as usize];
+        let normal = &level.wall_edge_normals[wall_id as usize];
+        let wall_midpoint = wall.get_midpoint();
+        
+        
+        if normal.x == 0.0{
+            self.pos = Vec2::new(self.pos.x, wall_midpoint.y + normal.y*self.radius);
+
+            if normal.y.signum() != self.direction.y.signum(){
+                self.direction.y *= -1.0;
+            }
+        }
+        if normal.y == 0.0{
+            self.pos = Vec2::new(wall_midpoint.x + normal.x*self.radius, self.pos.y);
+
+            if normal.x.signum() != self.direction.x.signum(){
+                self.direction.x *= -1.0;
+            }
+        }
+  
     }
 
     // Triangle Fan
@@ -157,12 +192,17 @@ impl Projectile {
     }
 
     pub fn update(&mut self, dt : f32){
+
         self.pos = self.pos.plus(&self.direction.get_normalized().mult(self.speed/100.0*dt));
+
     }
 
+}
 
-
-
+impl PartialEq for Projectile {
+    fn eq(&self, other: &Self) -> bool {
+        self.pos.x == other.pos.x && self.pos.y == other.pos.y && self.direction.x == other.direction.x && self.radius == other.radius
+    }
 }
 
 
@@ -170,62 +210,117 @@ impl CollidingBody for Projectile{
 
     fn get_terrain_intersections( &self, level: &Level) -> enums::CollisionDetectionData {
 
-        let mut collisions: Vec<bool> = Vec::new();
+        let mut min_id: i32 = -1;
+        let mut min_distance = 1000.0;
+        let mut i: i32 = 0;
 
         for edge in &level.wall_edge_pool{
+
             if util::check_grid_segment_circle_collision(&self.pos, self.radius, edge){
-                collisions.push(true)
+                
+                let normal = &level.wall_edge_normals[i as usize];
+
+                // Up / Down
+                if normal.x == 0.0{
+
+                    if normal.y == -1.0{
+
+                        let distance = (self.pos.y+self.radius - edge.start.y).abs();
+
+                        if distance < min_distance{
+                            min_id = i;
+                            min_distance = distance;
+                        }
+
+                    }
+                    else{
+
+                        let distance = (self.pos.y - self.radius - edge.start.y).abs();
+
+                        if distance < min_distance{
+                            min_id = i;
+                            min_distance = distance;
+                        }
+
+                    }
+
+
+                }
+
+                // Left / Right
+                else if normal.y == 0.0{
+
+                    if normal.x == -1.0{
+
+                        let distance = (self.pos.x+self.radius - edge.start.x).abs();
+
+                        if distance < min_distance{
+                            min_id = i;
+                            min_distance = distance;
+                        }
+
+
+                    }
+                    else{
+
+                        let distance = (self.pos.x-self.radius - edge.start.x).abs();
+
+                        if distance < min_distance{
+                            min_id = i;
+                            min_distance = distance;
+                        }
+
+
+                    }
+                }
             }
-            else{
-                collisions.push(false)
-            }
+            i += 1;
         }
 
-        enums::CollisionDetectionData::CircleSegmentCollision(collisions)
-
+        enums::CollisionDetectionData::CircleSegmentCollision(min_id)
     }
 
     fn resolve_terrain_collisions( &mut self,  level : &Level ) {
 
-        if let enums::CollisionDetectionData::CircleSegmentCollision(collisions) = self.get_terrain_intersections(level){
+        
+        // Check for collision
+        if let enums::CollisionDetectionData::CircleSegmentCollision(wall_id) = self.get_terrain_intersections(level){
 
-            let mut i = 0;
+            let mut bounce = false;
 
-            for collision in collisions{
+            if wall_id != -1 {
 
-                if collision{
+                // Update modifiers
+                for modifier in &mut self.modifiers{
+                    
+                    match modifier{
 
-                    let wall = &level.wall_edge_pool[i];
-                    let normal = &level.wall_edge_normals[i];
-                    let wall_midpoint = wall.get_midpoint();
-
-
-                    if normal.x == 0.0{
-                        self.pos = Vec2::new(self.pos.x, wall_midpoint.y + normal.y*self.radius);
-
-                        if normal.y.signum() != self.direction.y.signum(){
-                            self.direction.y *= -1.0;
+                        enums::ProjectileModifier::Default(default_modifier) =>{
+                            self.alive = default_modifier.collide_wall()
                         }
-                    }
-                    if normal.y == 0.0{
-                        self.pos = Vec2::new(wall_midpoint.x + normal.x*self.radius, self.pos.y);
 
-                        if normal.x.signum() != self.direction.x.signum(){
-                            self.direction.x *= -1.0;
+                        enums::ProjectileModifier::Split(split_modifier) => {
+                            split_modifier.collide_wall()
                         }
-                    }
 
-                
+                        enums::ProjectileModifier::Bounce(bounce_modifier) => { 
+
+                            // Projectile kill condition
+                            self.alive = bounce_modifier.collide_wall();
+                            // Register a bounce to be rectified
+                            bounce = true;
+
+                        }
+                        _ => {}
+                    }
                 }
-                i += 1;
 
+                // Rectify bounce
+                if bounce { self.wall_bounce(level, wall_id as usize) }
+                
             }
 
-
-
-
         }
-        
     }
 
 }
@@ -496,6 +591,20 @@ impl Player {
         self.pos.plus(&Vec2::new(self.size.x, -self.size.y).mult(0.5)).to_array()
     }
 
+    pub fn get_mouse_buttons( &self, event_pump: &super::render::sdl2::EventPump) -> (bool, bool, bool){
+        let mouse_state = sdl2::mouse::MouseState::new(event_pump);
+        (mouse_state.left(), mouse_state.middle(), mouse_state.right())
+    }
+
+    pub fn get_mouse_position( &self, event_pump : &super::render::sdl2::EventPump, resolution : &[u32;2] ) -> Vec2{
+        
+        let mouse_state = sdl2::mouse::MouseState::new(event_pump);
+        let mouse_coords = Vec2::new(mouse_state.x() as f32, mouse_state.y() as f32);
+        let shift = Vec2::new(resolution[0] as f32, resolution[1] as f32).mult(0.5);
+        
+        mouse_coords.minus(&shift).div_vec2(&Vec2::new(resolution[1] as f32, -1.0*resolution[1] as f32).mult(0.5))
+    }
+
     // pub fn draw(&self, texture_ids : &Vec<u32> ) {
 
     //     gl::BindTexture(gl::TEXTURE_2D, texture_ids[self.texture_id as usize]);
@@ -568,25 +677,6 @@ impl Player {
 
     }
 
-    pub fn check_space( &mut self, event_pump : &super::render::sdl2::EventPump ) -> bool {
-
-        let mut present : bool = false;
-
-        for code in event_pump.keyboard_state().pressed_scancodes(){
-
-            let key = code.name().to_lowercase() as String;
-
-            match key.as_str() {
-
-                "space" => {present = true},
-                _ => {},
-              }
-
-          }    
-
-          present
-
-    }
 
     fn update_hitbox(&mut self){
 
@@ -845,6 +935,40 @@ impl Light {
     pub fn update(&mut self){
         self.pos_last_tick = self.pos.copy();
     }
+
+    pub fn copy(&self) -> Light{
+        Light::new(self.pos.copy(), self.color.copy(), self.strength, self.penetration)
+    }
+
+}
+
+
+pub struct RangedEnemy{
+
+    pos : Vec2,
+    vel : Vec2,
+    size : Vec2,
+    // edges : [Edge;4],
+
+}
+
+impl RangedEnemy{
+
+    pub fn new( pos : Vec2, vel : Vec2, size : Vec2 ) -> RangedEnemy{
+
+        // let edges = [
+
+        //     Edge::new(pos.copy(), Vec2::new(pos.x + size.x, pos.y)),
+        //     Edge::new(Vec2::new()),           
+        //     Edge::new(),
+        //     Edge::new(),
+
+        // ]
+
+        RangedEnemy { pos : pos, vel : vel, size : size }
+
+    }
+
 
 
 }

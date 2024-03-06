@@ -5,11 +5,12 @@ use std::{f32::consts::PI, prelude};
 // Libs
 use colored::Colorize;
 
-use crate::{object::{Light, Projectile, Vec2, Vec3}, projectile_modifiers::SplitModifier};
+use crate::{object::{Light, Vec2, Vec3}, projectile_modifiers::SplitModifier};
 
 // Locals
 mod render;
 mod object;
+mod entity;
 mod utility;
 mod perlin_2d;
 mod procedural;
@@ -206,34 +207,14 @@ fn main() {
 
 
     // Create projectiles
-    let mut projectiles : Vec<object::Projectile> = Vec::new();
-    // for x in 0..500{
+    let mut projectiles : Vec<entity::Projectile> = Vec::new();
 
-    //     projectiles.push(
-
-    //         object::Projectile::new(
-
-    //             Vec2::new(rng.gen_range(0.0..5.0), rng.gen_range(0.0..5.0)),
-    //             Vec2::new(rng.gen_range(-5.0..5.0), rng.gen_range(-5.0..5.0)),
-    //             0.0,
-    //             //rng.gen_range(1.0..1000.0),
-    //             30.0,
-    //             //rng.gen_range(0.005..0.5),
-    //             rng.gen_range(0.01..0.1),
-    //             Vec3::new(rng.gen_range(0.0..1.0), rng.gen_range(0.0..1.0), rng.gen_range(0.0..1.0)),
-    //             enums::ProjectileLight::None,
-    //             enums::Affiliation::Enemy,
-
-    //         )
-
-
-    //     );
-
-    // }
+    let mut enemy_test = entity::RangedEnemy::new(Vec2::new(2.0, 2.0), Vec2::new(0.09, 0.09));
+   
 
 
     // Player 
-    let mut player = object::Player::new(object::Vec2::new(2.00, 2.00), object::Vec2::new(0.09, 0.09));
+    let mut player = entity::Player::new(object::Vec2::new(2.00, 2.00), object::Vec2::new(0.09, 0.09));
 
     // Batch Texture rendering handler
     let mut texture_renderer = object::TextureRenderer::new();
@@ -402,7 +383,15 @@ fn main() {
             render::gl::BufferData(render::gl::ARRAY_BUFFER,  (vertex_data.len() * std::mem::size_of::<f32>()) as isize, vertex_data.as_ptr().cast(), render::gl::DYNAMIC_DRAW);
             render::gl::DrawArrays(gl::TRIANGLES, 0, (vertex_data.len()/5) as i32); 
 
-            //self.player.draw(&texture_ids);            
+
+            enemy_test.update(dt as f32);
+            enemy_test.vel = player.center.minus(&enemy_test.center).get_normalized().mult(0.3);
+
+
+            render::gl::BindTexture(gl::TEXTURE_2D, texture_ids[enemy_test.texture_id as usize]);
+            let vertex_data = enemy_test.get_drawdata().data;
+            render::gl::BufferData(render::gl::ARRAY_BUFFER,  (vertex_data.len() * std::mem::size_of::<f32>()) as isize, vertex_data.as_ptr().cast(), render::gl::DYNAMIC_DRAW);
+            render::gl::DrawArrays(gl::TRIANGLES, 0, (vertex_data.len()/5) as i32);          
 
 
 
@@ -435,7 +424,7 @@ fn main() {
 
                     projectiles.push(
 
-                        object::Projectile::new(
+                        entity::Projectile::new(
 
                         player.center.copy(),
                         mouse_dir,
@@ -510,7 +499,7 @@ fn main() {
 
 
             // Handle projectile splitting
-            let mut new_projectiles : Vec<Projectile> = Vec::new();
+            let mut new_projectiles : Vec<entity::Projectile> = Vec::new();
 
             for index in projectiles_to_split{
 
@@ -539,7 +528,7 @@ fn main() {
 
                     let angle = increment * i as f32;
                     
-                    new_projectiles.push(Projectile::new( 
+                    new_projectiles.push(entity::Projectile::new( 
 
                         projectile.pos.copy(),
                         Vec2::new(angle.cos(), angle.sin()),

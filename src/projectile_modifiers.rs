@@ -46,6 +46,10 @@ impl DefaultModifier{
         DefaultModifier {}
     }
 
+    pub fn collide_entity( &mut self) -> bool{
+        false
+    }
+
     pub fn collide_wall( &mut self ) -> bool{
         false
     }
@@ -76,6 +80,12 @@ impl SplitModifier{
 
     pub fn collide_wall( &mut self ) {
 
+        if self.depth > 0{
+            self.scheduled = true;
+        }
+    }
+
+    pub fn collide_entity( &mut self ){
         if self.depth > 0{
             self.scheduled = true;
         }

@@ -19,6 +19,16 @@ impl Affiliation{
 
 }
 
+impl PartialEq for Affiliation {
+    fn eq(&self, other: &Self) -> bool {
+        match (self, other) {
+            (Affiliation::Player, Affiliation::Player) => true,
+            (Affiliation::Enemy, Affiliation::Enemy) => true,
+            _ => false,
+        }
+    }
+}
+
 pub enum ProjectileLight{
     None,
     Light(object::Light),
@@ -59,6 +69,7 @@ pub enum ProjectileModifier{
     Split(SplitModifier)
 
 }
+
 
 impl ProjectileModifier{
 

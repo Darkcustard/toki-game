@@ -5,6 +5,21 @@ use super::enums::IntersectionResult;
 
 
 
+pub fn get_mouse_buttons( event_pump: &super::render::sdl2::EventPump) -> (bool, bool, bool){
+    let mouse_state = sdl2::mouse::MouseState::new(event_pump);
+    (mouse_state.left(), mouse_state.middle(), mouse_state.right())
+}
+
+pub fn get_mouse_position( event_pump : &super::render::sdl2::EventPump, resolution : &[u32;2] ) -> object::Vec2{
+    
+    let mouse_state = sdl2::mouse::MouseState::new(event_pump);
+    let mouse_coords = object::Vec2::new(mouse_state.x() as f32, mouse_state.y() as f32);
+    let shift = object::Vec2::new(resolution[0] as f32, resolution[1] as f32).mult(0.5);
+    
+    mouse_coords.minus(&shift).div_vec2(&object::Vec2::new(resolution[1] as f32, -1.0*resolution[1] as f32).mult(0.5))
+}
+
+
 
 pub fn solve_quadratic( a : f32, b : f32, c : f32) -> object::Vec2{
 

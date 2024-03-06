@@ -5,7 +5,7 @@ use std::{f32::consts::PI, prelude};
 // Libs
 use colored::Colorize;
 
-use crate::{object::{Light, Vec2, Vec3}, projectile_modifiers::SplitModifier};
+use crate::{object::{Light, Vec2, Vec3}, projectile_modifiers::SplitModifier, traits::Entity};
 
 // Locals
 mod render;
@@ -146,23 +146,6 @@ fn main() {
 
 
 
-        // // Create Texture and new framebuffer
-        // render::gl::GenTextures(1, &mut lightmap_texture);
-        // render::gl::GenFramebuffers(1, &mut lightmap_framebuffer);
-
-        // // Init Texture
-        // render::gl::BindTexture(render::gl::TEXTURE_2D, lightmap_texture);
-        // render::gl::TexImage2D(render::gl::TEXTURE_2D, 0, render::gl::RGBA as i32, RESOLUTION[0] as i32, RESOLUTION[1] as i32, 0, render::gl::RGBA, render::gl::UNSIGNED_BYTE, std::ptr::null());
-        // render::gl::TexParameteri(render::gl::TEXTURE_2D, render::gl::TEXTURE_MIN_FILTER, render::gl::LINEAR as i32);
-        // render::gl::TexParameteri(render::gl::TEXTURE_2D, render::gl::TEXTURE_MAG_FILTER, render::gl::LINEAR as i32);
-
-        // // Attach Frame Buffer to Texture
-        // render::gl::BindFramebuffer(render::gl::FRAMEBUFFER, lightmap_framebuffer);
-        // render::gl::FramebufferTexture2D(render::gl::FRAMEBUFFER, render::gl::COLOR_ATTACHMENT0, render::gl::TEXTURE_2D, lightmap_texture, 0);
-
-        //render::gl::UseProgram(lightmap_shader_program);
-
-
         // Textures
         println!("{}","Loading Textures...".green().italic());
 
@@ -208,13 +191,13 @@ fn main() {
 
     // Create projectiles
     let mut projectiles : Vec<entity::Projectile> = Vec::new();
+    let mut entities : Vec<Box< dyn Entity > > = Vec::new();
 
-    let mut enemy_test = entity::RangedEnemy::new(Vec2::new(2.0, 2.0), Vec2::new(0.09, 0.09));
-   
-
-
-    // Player 
     let mut player = entity::Player::new(object::Vec2::new(2.00, 2.00), object::Vec2::new(0.09, 0.09));
+    let player_id = 0;
+    entities.push(Box::new(player));
+
+    entities.push(Box::new(entity::RangedEnemy::new(Vec2::new(2.0, 2.0), Vec2::new(0.09, 0.09))));
 
     // Batch Texture rendering handler
     let mut texture_renderer = object::TextureRenderer::new();
@@ -240,15 +223,14 @@ fn main() {
         if debug { clock.start_benchmark() }
         
 
-        // Player updating
-        player.handle_keyboard_inputs(&event_pump);
-        player.update(dt as f32);
-        player.resolve_terrain_collisions(&current_level);        
+        entities[player_id].handle_keyboard_inputs(&event_pump);
+        entities[player_id].update(dt as f32);
+        entities[player_id].resolve_collisions(&current_level);        
 
         if debug { println!("Player Handling Time : {}ms.", clock.millis_since_benchmark()) }
         
 
-        let perspective = player.get_perspective();
+        let perspective = entities[player_id].get_perspective();
         lights[0].set_pos(&object::Vec2::new(perspective[0], perspective[1]));
 
         // Handle Events
@@ -362,44 +344,28 @@ fn main() {
             for texture_group in &texture_renderer.render_data {
 
                 let (texture_id, vertex_data ) = texture_group;
-            
-                // Bind Texture
                 render::gl::BindTexture(gl::TEXTURE_2D, texture_ids[*texture_id as usize]);
-                
-                // Make sure uniforms are set
                 gl::Uniform1i(gl::GetUniformLocation(tile_shader_program, std::ffi::CString::new("tile_texture").expect("CString::new failed").as_ptr()), 0);
-
                 render::gl::BufferData(render::gl::ARRAY_BUFFER,  (vertex_data.len() * std::mem::size_of::<f32>()) as isize, vertex_data.as_ptr() as *const std::ffi::c_void, render::gl::STATIC_DRAW);
-
-
-                // Draw Tiles
                 render::gl::DrawArrays(gl::TRIANGLES, 0, (vertex_data.len()/5) as i32); 
+            }
+            
+
+            // Draw Entities
+            for entity in &entities{
+                
+                render::gl::BindTexture(gl::TEXTURE_2D, texture_ids[entity.get_texture_id() as usize]);
+                let vertex_data = entity.get_drawdata().data;
+                render::gl::BufferData(render::gl::ARRAY_BUFFER,  (vertex_data.len() * std::mem::size_of::<f32>()) as isize, vertex_data.as_ptr().cast(), render::gl::DYNAMIC_DRAW);
+                render::gl::DrawArrays(gl::TRIANGLES, 0, (vertex_data.len()/5) as i32); 
+       
             }
 
 
-            // Draw Player
-            render::gl::BindTexture(gl::TEXTURE_2D, texture_ids[player.texture_id as usize]);
-            let vertex_data = player.get_drawdata().data;
-            render::gl::BufferData(render::gl::ARRAY_BUFFER,  (vertex_data.len() * std::mem::size_of::<f32>()) as isize, vertex_data.as_ptr().cast(), render::gl::DYNAMIC_DRAW);
-            render::gl::DrawArrays(gl::TRIANGLES, 0, (vertex_data.len()/5) as i32); 
-
-
-            enemy_test.update(dt as f32);
-            enemy_test.vel = player.center.minus(&enemy_test.center).get_normalized().mult(0.3);
-
-
-            render::gl::BindTexture(gl::TEXTURE_2D, texture_ids[enemy_test.texture_id as usize]);
-            let vertex_data = enemy_test.get_drawdata().data;
-            render::gl::BufferData(render::gl::ARRAY_BUFFER,  (vertex_data.len() * std::mem::size_of::<f32>()) as isize, vertex_data.as_ptr().cast(), render::gl::DYNAMIC_DRAW);
-            render::gl::DrawArrays(gl::TRIANGLES, 0, (vertex_data.len()/5) as i32);          
-
-
-
-            //println!("{} {} {} {}", projectile_data[0], projectile_data[1], projectile_data[2], projectile_data[3]);
+            // Draw Projectiles
             gl::UseProgram(circle_shader_program);
 
-            // Draw Projectiles
-
+        
             // Send Uniforms
             let circle_perspective_pos = gl::GetUniformLocation(circle_shader_program, std::ffi::CString::new("perspective").expect("CString::new failed").as_ptr() );
             gl::Uniform2f(circle_perspective_pos, perspective[0] as f32, perspective[1] as f32);
@@ -410,23 +376,20 @@ fn main() {
             gl::BindBuffer(gl::ARRAY_BUFFER, vbo[2]);
 
             let mut projectile_data : Vec<f32> = Vec::new();
-            let mut i = 0;
-            let projectile_count = projectiles.len();
+            let mouse_dir = utility::get_mouse_position(&event_pump, &RESOLUTION);
 
-            let mouse_dir = player.get_mouse_position(&event_pump, &RESOLUTION);
-
-            if player.get_mouse_buttons(&event_pump).1{
+            if utility::get_mouse_buttons(&event_pump).1{
                 projectiles = Vec::new();
             }
 
             if clock.tick % 5 == 0{
-                if player.get_mouse_buttons(&event_pump).0{
+                if utility::get_mouse_buttons(&event_pump).0{
 
                     projectiles.push(
 
                         entity::Projectile::new(
 
-                        player.center.copy(),
+                        entities[player_id].get_center(),
                         mouse_dir,
                         0.0,
                         //rng.gen_range(1.0..1000.0),
@@ -435,7 +398,7 @@ fn main() {
                         rng.gen_range(0.01..0.05),
                         Vec3::new(rng.gen_range(0.0..1.0), rng.gen_range(0.0..1.0), rng.gen_range(0.0..1.0)),
                         enums::ProjectileLight::None,
-                        enums::Affiliation::Enemy,
+                        enums::Affiliation::Player,
                         vec!(
                             
                             enums::ProjectileModifier::Default(projectile_modifiers::DefaultModifier::new()),
@@ -463,6 +426,7 @@ fn main() {
             
                 let projectile = &mut projectiles[i];
                 projectile.update(dt as f32);
+                projectile.resolve_entity_collisions(&mut entities);
                 projectile.resolve_terrain_collisions(&current_level);
 
                 // Modifier flags

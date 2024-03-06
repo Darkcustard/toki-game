@@ -1,15 +1,25 @@
+use crate::object::TextureRenderData;
+
 use super::procedural::Level;
-use super::object::Vec2;
+use super::object;
 use super::enums;
 
 pub trait CollidingBody {
     fn get_terrain_intersections( &self, level: &Level) -> enums::CollisionDetectionData;
     fn resolve_terrain_collisions( &mut self,  level : &Level );
-    //fn resolve_entity_collisions();
+    fn resolve_entity_collisions( &mut self, entities : &mut Vec<Box<dyn Entity>>);
 }
 
-pub trait CharacterEntity {
+pub trait Entity {
+    fn get_team(&self) -> enums::Affiliation;
+    fn get_edge_data(&self) -> [object::Edge;4];
+    fn get_center(&self) -> object::Vec2;
+    fn get_texture_id(&self) -> u32;
+    fn get_perspective(&self) -> [f32;2];
+    fn get_drawdata(&self) -> TextureRenderData;
 
-
-        
+    fn update(&mut self, dt : f32);
+    fn handle_keyboard_inputs(&mut self, event_pump : &super::render::sdl2::EventPump );
+    fn resolve_collisions(&mut self, level : &Level);
+    
 }

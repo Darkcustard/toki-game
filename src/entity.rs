@@ -1,3 +1,5 @@
+use crate::traits::Entity;
+
 use super::object::{Vec2, Vec3, Edge, TextureRenderData};
 use super::enums;
 use super::procedural::{Level};
@@ -14,6 +16,7 @@ pub struct RangedEnemy{
     pub center : Vec2,
     
     pub vel : Vec2,
+    pub team : enums::Affiliation,
     size : Vec2,
 
 
@@ -38,7 +41,7 @@ impl RangedEnemy{
 
         let center = pos.plus(&Vec2::new(size.x/2.0, size.y/-2.0));
 
-        RangedEnemy { pos : pos, vel : Vec2::new(0.0, 0.0), size : size, edges : edges, texture_id : 2, center : center }
+        RangedEnemy { pos : pos, vel : Vec2::new(0.0, 0.0), size : size, edges : edges, texture_id : 2, center : center, team : enums::Affiliation::Enemy }
 
     }
 
@@ -102,6 +105,51 @@ impl RangedEnemy{
 
 }
 
+
+
+impl Entity for RangedEnemy{
+
+    fn get_drawdata(&self) -> TextureRenderData {
+        self.get_drawdata()
+    }
+
+    fn get_perspective(&self) -> [f32;2] {
+        self.pos.plus(&Vec2::new(self.size.x, -self.size.y).mult(0.5)).to_array()
+    }
+
+    fn resolve_collisions(&mut self, level : &Level) {
+
+    }
+
+    fn handle_keyboard_inputs(&mut self, event_pump : &crate::render::sdl2::EventPump ) {
+        
+    }
+
+    fn get_texture_id(&self) -> u32 {
+        self.texture_id
+    }
+
+    fn get_team(&self) -> enums::Affiliation {
+        self.team.copy()
+    }
+
+    fn get_edge_data(&self) -> [crate::object::Edge;4] {
+        [
+            self.edges[0].copy(),
+            self.edges[1].copy(),
+            self.edges[2].copy(),
+            self.edges[3].copy(),
+        ]
+    }
+
+    fn get_center(&self) -> crate::object::Vec2 {
+        self.center.copy()
+    }
+    
+    fn update(&mut self, dt : f32) {
+        self.update(dt)
+    }
+}
 
 
 
@@ -211,8 +259,47 @@ impl PartialEq for Projectile {
     }
 }
 
-
 impl CollidingBody for Projectile{
+
+    fn resolve_entity_collisions( &mut self, entities : &mut Vec<Box<dyn crate::traits::Entity>>) {
+        
+        // Loop over entities
+        'entity_loop: for i in 0..entities.len(){
+
+            let edge_data = entities[i].get_edge_data();
+
+            for edge in edge_data{
+
+                // Collision, handle and break
+                if utility::check_grid_segment_circle_collision(&self.pos, self.radius, &edge) && entities[i].get_team() != self.team{
+
+                    for modifier in &mut self.modifiers{
+                    
+                        match modifier{
+    
+                            enums::ProjectileModifier::Default(default_modifier) =>{
+                                self.alive = default_modifier.collide_entity()
+                            }
+    
+                            enums::ProjectileModifier::Split(split_modifier) => {
+                                split_modifier.collide_entity()
+                            }
+
+                            _ => {}
+                        }
+                    }
+
+                    break 'entity_loop
+
+                }
+            
+            }
+
+        }
+
+
+
+    }
 
     fn get_terrain_intersections( &self, level: &Level) -> enums::CollisionDetectionData {
 
@@ -343,7 +430,7 @@ pub struct Player {
     pub edges : [Edge;4], 
     pub speed : f32,
 
-    pub affiliation : enums::Affiliation,
+    pub team : enums::Affiliation,
     depth : f32,
 
     pub texture_id : u32,
@@ -363,35 +450,13 @@ impl Player {
 
     ];
 
-        Player { affiliation : enums::Affiliation::Player, pos : pos, size : size, depth : 0.0, texture_id : 5, vel : Vec2::new(0.0,0.0),edges:edges, speed:0.5, center : Vec2::new(0.0, 0.0) }
+        Player { team : enums::Affiliation::Player, pos : pos, size : size, depth : 0.0, texture_id : 5, vel : Vec2::new(0.0,0.0),edges:edges, speed:0.5, center : Vec2::new(0.0, 0.0) }
     }
 
     pub fn get_perspective( &self ) -> [f32;2]{
         self.pos.plus(&Vec2::new(self.size.x, -self.size.y).mult(0.5)).to_array()
     }
 
-    pub fn get_mouse_buttons( &self, event_pump: &super::render::sdl2::EventPump) -> (bool, bool, bool){
-        let mouse_state = sdl2::mouse::MouseState::new(event_pump);
-        (mouse_state.left(), mouse_state.middle(), mouse_state.right())
-    }
-
-    pub fn get_mouse_position( &self, event_pump : &super::render::sdl2::EventPump, resolution : &[u32;2] ) -> Vec2{
-        
-        let mouse_state = sdl2::mouse::MouseState::new(event_pump);
-        let mouse_coords = Vec2::new(mouse_state.x() as f32, mouse_state.y() as f32);
-        let shift = Vec2::new(resolution[0] as f32, resolution[1] as f32).mult(0.5);
-        
-        mouse_coords.minus(&shift).div_vec2(&Vec2::new(resolution[1] as f32, -1.0*resolution[1] as f32).mult(0.5))
-    }
-
-    // pub fn draw(&self, texture_ids : &Vec<u32> ) {
-
-    //     gl::BindTexture(gl::TEXTURE_2D, texture_ids[self.texture_id as usize]);
-    //     let vertex_data = self.get_drawdata().data;
-    //     gl::BufferData(render::gl::ARRAY_BUFFER,  (vertex_data.len() * std::mem::size_of::<f32>()) as isize, vertex_data.as_ptr().cast(), render::gl::DYNAMIC_DRAW);
-    //     gl::DrawArrays(gl::TRIANGLES, 0, (vertex_data.len()/5) as i32); 
-
-    // }
 
     pub fn get_drawdata( &self ) -> TextureRenderData {
 
@@ -487,6 +552,15 @@ impl Player {
 }
 
 impl CollidingBody for Player {
+
+
+
+
+
+
+    fn resolve_entity_collisions( &mut self, entities : &mut Vec<Box<dyn crate::traits::Entity>>) {
+        
+    }
 
     fn get_terrain_intersections(&self, level: &Level) -> enums::CollisionDetectionData{
 
@@ -592,3 +666,53 @@ impl CollidingBody for Player {
         }
     }
 }
+
+
+impl Entity for Player{
+
+    fn get_drawdata(&self) -> TextureRenderData {
+        self.get_drawdata()
+    }
+
+    fn get_perspective(&self) -> [f32;2] {
+        self.get_perspective()
+    }
+
+    fn resolve_collisions(&mut self, level : &Level) {
+        self.resolve_terrain_collisions(level)
+    }
+
+    fn handle_keyboard_inputs(&mut self, event_pump : &crate::render::sdl2::EventPump ) {
+        self.handle_keyboard_inputs(event_pump)
+    }
+
+    fn update(&mut self, dt : f32) {
+        self.update(dt)
+    }
+
+    fn get_texture_id(&self) -> u32 {
+        self.texture_id
+    }
+
+    fn get_center(&self) -> crate::object::Vec2 {
+        self.center.copy()
+    }
+
+    fn get_team(&self) -> enums::Affiliation {
+        self.team.copy()
+    }
+
+    fn get_edge_data(&self) -> [crate::object::Edge;4] {
+        [
+            self.edges[0].copy(),
+            self.edges[1].copy(),
+            self.edges[2].copy(),
+            self.edges[3].copy(),
+        ]
+    }
+
+}
+
+
+
+

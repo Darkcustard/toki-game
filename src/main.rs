@@ -220,12 +220,7 @@ fn main() {
         let dt = clock.update();
         time += dt;
 
-        if debug { clock.start_benchmark() }
-        
-
-        entities[player_id].handle_keyboard_inputs(&event_pump);
-        entities[player_id].update(dt as f32);
-        entities[player_id].resolve_collisions(&current_level);        
+        if debug { clock.start_benchmark() }     
 
         if debug { println!("Player Handling Time : {}ms.", clock.millis_since_benchmark()) }
         
@@ -350,6 +345,18 @@ fn main() {
                 render::gl::DrawArrays(gl::TRIANGLES, 0, (vertex_data.len()/5) as i32); 
             }
             
+            // update entities
+            let player_pos = entities[0].get_center();
+            for entity in &mut entities{
+
+                entity.handle_keyboard_inputs(&event_pump);
+                entity.resolve_collisions(&current_level);
+                entity.pathfind(&player_pos, &current_level, &projectiles);
+                entity.update(dt as f32);
+
+            }
+
+
 
             // Draw Entities
             for entity in &entities{

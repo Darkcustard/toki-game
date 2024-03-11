@@ -1,4 +1,6 @@
+use crate::entity::Projectile;
 use crate::object::TextureRenderData;
+use crate::object::Vec2;
 
 use super::procedural::Level;
 use super::object;
@@ -17,7 +19,8 @@ pub trait Entity {
     fn get_texture_id(&self) -> u32;
     fn get_perspective(&self) -> [f32;2];
     fn get_drawdata(&self) -> TextureRenderData;
-
+    
+    fn pathfind(&mut self, player_pos : &Vec2, level : &Level, projectiles : &Vec<Projectile>);
     fn update(&mut self, dt : f32);
     fn handle_keyboard_inputs(&mut self, event_pump : &super::render::sdl2::EventPump );
     fn resolve_collisions(&mut self, level : &Level);

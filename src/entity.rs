@@ -149,6 +149,10 @@ impl Entity for RangedEnemy{
     fn update(&mut self, dt : f32) {
         self.update(dt)
     }
+
+    fn pathfind(&mut self, player_pos : &Vec2, level : &Level, projectiles : &Vec<Projectile>) {
+        self.vel = player_pos.minus(&self.center).get_normalized().mult(0.25);
+    }
 }
 
 
@@ -674,6 +678,7 @@ impl Entity for Player{
         self.get_drawdata()
     }
 
+
     fn get_perspective(&self) -> [f32;2] {
         self.get_perspective()
     }
@@ -692,6 +697,10 @@ impl Entity for Player{
 
     fn get_texture_id(&self) -> u32 {
         self.texture_id
+    }
+
+    fn pathfind(&mut self, player_pos : &Vec2, level : &Level, projectiles : &Vec<Projectile>) {
+        
     }
 
     fn get_center(&self) -> crate::object::Vec2 {

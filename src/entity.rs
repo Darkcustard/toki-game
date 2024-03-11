@@ -14,13 +14,15 @@ pub struct RangedEnemy{
 
     pub pos : Vec2,
     pub center : Vec2,
+    pub health : f32,
     
     pub vel : Vec2,
     pub team : enums::Affiliation,
+    
     size : Vec2,
-
-
     edges : [Edge;4],
+    immunity_cooldown : f32,
+    immunity_timer : f32,
 
     pub texture_id : u32,
 
@@ -28,7 +30,7 @@ pub struct RangedEnemy{
 
 impl RangedEnemy{
 
-    pub fn new( pos : Vec2, size : Vec2 ) -> RangedEnemy{
+    pub fn new( pos : Vec2, size : Vec2, health : f32 ) -> RangedEnemy{
 
         let edges = [
 
@@ -41,9 +43,22 @@ impl RangedEnemy{
 
         let center = pos.plus(&Vec2::new(size.x/2.0, size.y/-2.0));
 
-        RangedEnemy { pos : pos, vel : Vec2::new(0.0, 0.0), size : size, edges : edges, texture_id : 2, center : center, team : enums::Affiliation::Enemy }
+        RangedEnemy {
+            pos : pos,
+            vel : Vec2::new(0.0, 0.0),
+            size : size,
+            edges : edges,
+            texture_id : 2, 
+            center : center, 
+            team : enums::Affiliation::Enemy, 
+            health : health,
+            immunity_cooldown : 0.1,
+            immunity_timer : 0.0,
+
+        }
 
     }
+
 
     pub fn get_drawdata( &self ) -> TextureRenderData {
 
@@ -95,19 +110,35 @@ impl RangedEnemy{
     pub fn update(&mut self, dt : f32){
 
         self.pos = self.pos.plus(&self.vel.mult(dt));
-
-
         self.center = self.pos.plus(&Vec2::new(self.size.x/2.0, self.size.y/-2.0));
         self.update_hitbox();
+
+        // Hit cooldown
+        if self.immunity_timer > 0.0{
+            self.immunity_timer -= dt;
+        }
 
     }
 
 
 }
 
-
-
 impl Entity for RangedEnemy{
+
+    fn do_damage(&mut self, damage : f32) {
+        if self.immunity_timer <= 0.0{
+            self.health -= damage;
+            self.immunity_timer = self.immunity_cooldown;
+        }
+    }
+
+    fn set_pos(&mut self, pos : Vec2) {
+        self.pos = pos
+    }
+
+    fn get_health(&self) -> f32 {
+        self.health
+    }
 
     fn get_drawdata(&self) -> TextureRenderData {
         self.get_drawdata()
@@ -277,6 +308,9 @@ impl CollidingBody for Projectile{
                 // Collision, handle and break
                 if utility::check_grid_segment_circle_collision(&self.pos, self.radius, &edge) && entities[i].get_team() != self.team{
 
+                    // Do damage
+                    entities[i].do_damage(self.damage);
+
                     for modifier in &mut self.modifiers{
                     
                         match modifier{
@@ -385,6 +419,7 @@ impl CollidingBody for Projectile{
 
             let mut bounce = false;
 
+
             if wall_id != -1 {
 
                 // Update modifiers
@@ -429,6 +464,7 @@ pub struct Player {
     pub pos : Vec2,
     pub vel : Vec2,
     pub center : Vec2,
+    pub health : f32,
 
     pub size : Vec2,
     pub edges : [Edge;4], 
@@ -454,7 +490,7 @@ impl Player {
 
     ];
 
-        Player { team : enums::Affiliation::Player, pos : pos, size : size, depth : 0.0, texture_id : 5, vel : Vec2::new(0.0,0.0),edges:edges, speed:0.5, center : Vec2::new(0.0, 0.0) }
+        Player { team : enums::Affiliation::Player, health : 100.0, pos : pos, size : size, depth : 0.0, texture_id : 5, vel : Vec2::new(0.0,0.0),edges:edges, speed:0.5, center : Vec2::new(0.0, 0.0) }
     }
 
     pub fn get_perspective( &self ) -> [f32;2]{
@@ -674,6 +710,17 @@ impl CollidingBody for Player {
 
 impl Entity for Player{
 
+    fn set_pos(&mut self, pos : Vec2) {
+        self.pos = pos
+    }
+
+    fn do_damage(&mut self, damage : f32) {
+        
+    }
+
+    fn get_health(&self) -> f32 {
+        self.health
+    }
     fn get_drawdata(&self) -> TextureRenderData {
         self.get_drawdata()
     }

@@ -65,6 +65,7 @@ fn main() {
     let mut simple_light_shader_program : u32 = 0;
     let mut circle_shader_program : u32 = 0;
     let mut light_multiplier_program : u32 = 0;
+    let mut rng = rand::thread_rng();
 
     let mut texture_ids = Vec::new();
     
@@ -170,7 +171,7 @@ fn main() {
     // Player's Light
     lights.push(object::Light::new(Vec2::new(0.0, 0.0), Vec3::new(1.0, 0.9, 0.9), 0.5, 0.4));
 
-    let mut rng = rand::thread_rng();
+    
     // Create n lights
     for i in 0..5{
         lights.push(object::Light::new(
@@ -189,7 +190,6 @@ fn main() {
     let mut clock : object::Clock = object::Clock::new();
 
 
-    // Create projectiles
     let mut projectiles : Vec<entity::Projectile> = Vec::new();
     let mut entities : Vec<Box< dyn Entity > > = Vec::new();
 
@@ -197,7 +197,9 @@ fn main() {
     let player_id = 0;
     entities.push(Box::new(player));
 
-    entities.push(Box::new(entity::RangedEnemy::new(Vec2::new(2.0, 2.0), Vec2::new(0.09, 0.09))));
+    for i in 0..5{
+        entities.push(Box::new(entity::RangedEnemy::new(Vec2::new(rng.gen_range(0.0..5.0), rng.gen_range(0.0..5.0)), Vec2::new(0.2, 0.2), 100.0)));
+    }
 
     // Batch Texture rendering handler
     let mut texture_renderer = object::TextureRenderer::new();
@@ -353,6 +355,9 @@ fn main() {
                 entity.resolve_collisions(&current_level);
                 entity.pathfind(&player_pos, &current_level, &projectiles);
                 entity.update(dt as f32);
+                if entity.get_health() <= 0.0{
+                    entity.set_pos(Vec2::new(1000.0, 1000.0));
+                }
 
             }
 
@@ -389,7 +394,7 @@ fn main() {
                 projectiles = Vec::new();
             }
 
-            if clock.tick % 5 == 0{
+            if clock.tick % 20 == 0{
                 if utility::get_mouse_buttons(&event_pump).0{
 
                     projectiles.push(
@@ -398,22 +403,22 @@ fn main() {
 
                         entities[player_id].get_center(),
                         mouse_dir,
-                        0.0,
+                        10.0,
                         //rng.gen_range(1.0..1000.0),
                         150.0,
                         //rng.gen_range(0.005..0.5),
-                        rng.gen_range(0.01..0.05),
-                        Vec3::new(rng.gen_range(0.0..1.0), rng.gen_range(0.0..1.0), rng.gen_range(0.0..1.0)),
+                        0.025,
+                        Vec3::new(0.0, 1.0, 1.0),
                         enums::ProjectileLight::None,
                         enums::Affiliation::Player,
                         vec!(
                             
                             enums::ProjectileModifier::Default(projectile_modifiers::DefaultModifier::new()),
-                            enums::ProjectileModifier::Split(projectile_modifiers::SplitModifier::new(
+                            // enums::ProjectileModifier::Split(projectile_modifiers::SplitModifier::new(
                                 
-                                1,20,1.0,vec!(enums::ProjectileModifier::Default(projectile_modifiers::DefaultModifier::new())
+                            //     1,20,1.0,vec!(enums::ProjectileModifier::Default(projectile_modifiers::DefaultModifier::new())
                             
-                            ))),
+                            // ))),
 
                             //enums::ProjectileModifier::Bounce(projectile_modifiers::BounceModifier::new(2)),
                             

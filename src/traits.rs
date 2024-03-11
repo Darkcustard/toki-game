@@ -19,7 +19,12 @@ pub trait Entity {
     fn get_texture_id(&self) -> u32;
     fn get_perspective(&self) -> [f32;2];
     fn get_drawdata(&self) -> TextureRenderData;
-    
+    fn get_health(&self) -> f32;
+
+    fn set_pos(&mut self, pos : Vec2);
+
+    fn do_damage(&mut self, damage : f32);
+
     fn pathfind(&mut self, player_pos : &Vec2, level : &Level, projectiles : &Vec<Projectile>);
     fn update(&mut self, dt : f32);
     fn handle_keyboard_inputs(&mut self, event_pump : &super::render::sdl2::EventPump );

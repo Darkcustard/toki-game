@@ -198,7 +198,7 @@ fn main() {
     entities.push(Box::new(player));
 
     for i in 0..5{
-        entities.push(Box::new(entity::RangedEnemy::new(Vec2::new(rng.gen_range(0.0..5.0), rng.gen_range(0.0..5.0)), Vec2::new(0.2, 0.2), 100.0)));
+        entities.push(Box::new(entity::RangedEnemy::new(Vec2::new(rng.gen_range(0.0..5.0), rng.gen_range(0.0..5.0)), Vec2::new(0.09, 0.09), 100.0)));
     }
 
     // Batch Texture rendering handler
@@ -349,17 +349,48 @@ fn main() {
             
             // update entities
             let player_pos = entities[0].get_center();
+            let player_vel = entities[0].get_vel();
+            let mut dead_entities : Vec<usize> = Vec::new();
+            let mut i = 0;
+
             for entity in &mut entities{
+
+                if i == 0{
+                    if utility::get_mouse_buttons(&event_pump).0{
+                        if entity.get_fire_timer() <= 0.0{
+                            projectiles.push(entity.fire(&event_pump, RESOLUTION, player_pos.copy(), player_vel.copy()));
+                        }
+                        
+                    }
+                }
+                else{
+                    if entity.get_fire_timer() <= 0.0{
+                        projectiles.push(entity.fire(&event_pump, RESOLUTION, player_pos.copy(), player_vel.copy()));
+                    }
+                }
 
                 entity.handle_keyboard_inputs(&event_pump);
                 entity.resolve_collisions(&current_level);
                 entity.pathfind(&player_pos, &current_level, &projectiles);
                 entity.update(dt as f32);
+
                 if entity.get_health() <= 0.0{
-                    entity.set_pos(Vec2::new(1000.0, 1000.0));
+                    dead_entities.push(i)
                 }
 
+                i += 1;
             }
+
+            for i in 0..dead_entities.len(){
+
+                for j in i+1..dead_entities.len(){
+                    dead_entities[j] -= 1;
+                }
+                
+                entities.remove(dead_entities[i]);
+
+            }
+
 
 
 
@@ -388,44 +419,9 @@ fn main() {
             gl::BindBuffer(gl::ARRAY_BUFFER, vbo[2]);
 
             let mut projectile_data : Vec<f32> = Vec::new();
-            let mouse_dir = utility::get_mouse_position(&event_pump, &RESOLUTION);
 
             if utility::get_mouse_buttons(&event_pump).1{
                 projectiles = Vec::new();
-            }
-
-            if clock.tick % 20 == 0{
-                if utility::get_mouse_buttons(&event_pump).0{
-
-                    projectiles.push(
-
-                        entity::Projectile::new(
-
-                        entities[player_id].get_center(),
-                        mouse_dir,
-                        10.0,
-                        //rng.gen_range(1.0..1000.0),
-                        150.0,
-                        //rng.gen_range(0.005..0.5),
-                        0.025,
-                        Vec3::new(0.0, 1.0, 1.0),
-                        enums::ProjectileLight::None,
-                        enums::Affiliation::Player,
-                        vec!(
-                            
-                            enums::ProjectileModifier::Default(projectile_modifiers::DefaultModifier::new()),
-                            // enums::ProjectileModifier::Split(projectile_modifiers::SplitModifier::new(
-                                
-                            //     1,20,1.0,vec!(enums::ProjectileModifier::Default(projectile_modifiers::DefaultModifier::new())
-                            
-                            // ))),
-
-                            //enums::ProjectileModifier::Bounce(projectile_modifiers::BounceModifier::new(2)),
-                            
-                            ),
-                        )
-                    )
-                }
             }
             
             let mut projectiles_to_remove : Vec<usize> = Vec::new();
@@ -525,8 +521,6 @@ fn main() {
             }
 
             projectiles.extend(new_projectiles);
-
-
 
 
             // Remove projectiles

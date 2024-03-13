@@ -223,7 +223,6 @@ fn main() {
         time += dt;
 
         if debug { clock.start_benchmark() }     
-
         if debug { println!("Player Handling Time : {}ms.", clock.millis_since_benchmark()) }
         
 
@@ -253,21 +252,7 @@ fn main() {
             if debug { println!(" light calculation time 1 : {}ms", clock.millis_since_benchmark() ) }
             
             // Configure program for lightmap and Draw...
-            render::gl::UseProgram(shadowcast_shader_program);
-            render::gl::BindVertexArray(vao[1]);
-            render::gl::BindBuffer(gl::ARRAY_BUFFER, vbo[1]);
-            render::gl::BindFramebuffer(render::gl::FRAMEBUFFER, fbo[1]);
-            render::gl::ClearColor(0.1, 0.1, 0.1, 1.0);
-            render::gl::Clear(gl::DEPTH_BUFFER_BIT);
-            render::gl::Clear(render::gl::COLOR_BUFFER_BIT);
-            let lightmap_perspective_pos = gl::GetUniformLocation(shadowcast_shader_program, std::ffi::CString::new("perspective").expect("CString::new failed").as_ptr());
-            render::gl::Uniform2f(lightmap_perspective_pos, perspective[0], perspective[1]);
-            let lightmap_resolution_pos = render::gl::GetUniformLocation(shadowcast_shader_program, std::ffi::CString::new("window_resolution").expect("CString::new failed").as_ptr());
-            render::gl::Uniform2f(lightmap_resolution_pos, RESOLUTION[0] as f32, RESOLUTION[1] as f32);
-            render::gl::Enable(render::gl::BLEND);
-            render::gl::BlendFunc(render::gl::SRC_ALPHA, render::gl::ONE);
-
-
+            render::configure_light_program(shadowcast_shader_program, &mut vao, &mut vbo, &mut fbo, perspective, RESOLUTION);
 
             if debug { println!(" light calculation time 4 : {}ms", clock.millis_since_benchmark() ) }
 

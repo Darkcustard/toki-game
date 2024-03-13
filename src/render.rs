@@ -427,3 +427,26 @@ pub unsafe fn load_textures( texture_paths : Vec<String> ) -> Vec<u32> {
 }
 
 
+pub unsafe fn configure_light_program( shadowcast_shader_program : u32, vao : &mut [u32;4],vbo : &mut [u32;4], fbo : &mut [u32;4], perspective : [f32;2], RESOLUTION : [u32;2]){
+
+    // Configure program for lightmap and Draw...
+    gl::UseProgram(shadowcast_shader_program);
+    gl::BindVertexArray(vao[1]);
+    gl::BindBuffer(gl::ARRAY_BUFFER, vbo[1]);
+    gl::BindFramebuffer(gl::FRAMEBUFFER, fbo[1]);
+    gl::ClearColor(0.1, 0.1, 0.1, 1.0);
+    gl::Clear(gl::DEPTH_BUFFER_BIT);
+    gl::Clear(gl::COLOR_BUFFER_BIT);
+    let lightmap_perspective_pos = gl::GetUniformLocation(shadowcast_shader_program, std::ffi::CString::new("perspective").expect("CString::new failed").as_ptr());
+    gl::Uniform2f(lightmap_perspective_pos, perspective[0], perspective[1]);
+    let lightmap_resolution_pos = gl::GetUniformLocation(shadowcast_shader_program, std::ffi::CString::new("window_resolution").expect("CString::new failed").as_ptr());
+    gl::Uniform2f(lightmap_resolution_pos, RESOLUTION[0] as f32, RESOLUTION[1] as f32);
+    gl::Enable(gl::BLEND);
+    gl::BlendFunc(gl::SRC_ALPHA, gl::ONE);
+
+
+
+}
+
+
+

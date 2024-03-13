@@ -663,7 +663,7 @@ impl Player {
     ];
 
         Player { 
-            fire_rate : 20.0, 
+            fire_rate : 5.0, 
             fire_timer : 0.0, 
             team : enums::Affiliation::Player, 
             health : 100.0, 

@@ -427,7 +427,6 @@ fn main() {
             let mut projectiles_to_remove : Vec<usize> = Vec::new();
             let mut projectiles_to_split : Vec<usize> = Vec::new();
 
-            let mut removed = 0;
 
             // Update projectiles
             for i in 0..projectiles.len(){
@@ -523,10 +522,14 @@ fn main() {
             projectiles.extend(new_projectiles);
 
 
-            // Remove projectiles
-            for i in projectiles_to_remove{
-                projectiles.remove(i-removed);
-                removed += 1
+            for i in 0..projectiles_to_remove.len(){
+
+                for j in i+1..projectiles_to_remove.len(){
+                    projectiles_to_remove[j] -= 1;
+                }
+                
+                projectiles.remove(projectiles_to_remove[i]);
+
             }
 
             
